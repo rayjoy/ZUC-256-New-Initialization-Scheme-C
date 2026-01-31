@@ -175,4 +175,66 @@ zuc256_word_t zuc256_test_l2(zuc256_word_t X);
  */
 int zuc256_bit_reorganization(const zuc256_state_t *state, uint32_t *X0, uint32_t *X1, uint32_t *X2, uint32_t *X3);
 
+/**
+ * @brief LFSR working mode shift function (Task 6)
+ *
+ * This function performs one step of the LFSR working mode shift operation.
+ * It updates the LFSR state according to the ZUC-256 specification:
+ *
+ * 1. u = s[0] ⊕ s[15] ⊕ (s[15] >> 16) ⊕ (s[0] << 15)
+ * 2. v = bit_reorganization output (currently simplified as s[0] ^ s[1])
+ * 3. s[0..14] = s[1..15] (shift left)
+ * 4. s[15] = (2^31 - 1 + u) ⊕ v
+ *
+ * @param state Pointer to cipher state containing LFSR registers
+ * @param v Pointer to store v value (output), can be NULL if not needed
+ *
+ * @return ZUC256_SUCCESS on success
+ * @return ZUC256_ERROR_NULL_PTR if state is NULL
+ */
+int zuc256_lfsr_mode_shift(zuc256_state_t *state, zuc256_word_t *v);
+
+/**
+ * @brief S-box lookup function (Task 5)
+ *
+ * This function performs S-box lookup with alternating S0/S1 selection
+ * based on the bitcount. Each bitcount value (0-31) determines which
+ * S-box to use and which bit to use from the word.
+ *
+ * @param state Pointer to cipher state containing bitcount
+ * @param word Input word to look up in S-box
+ * @return S-box lookup result
+ */
+uint32_t zuc256_s_box_lookup(const zuc256_state_t *state, uint32_t word);
+
+/**
+ * @brief F function (nonlinear function) - Task 5
+ *
+ * This function implements the nonlinear function F used in ZUC-256.
+ * The function computes:
+ *   W = X0 ⊕ R1
+ *   U = L1(W ⊕ X1)
+ *   V = L2(U ⊕ X2)
+ *   T = S1(U ⊕ X3) ⊕ V
+ *   new_R1 = S0(T) ⊕ U
+ *   new_R2 = T
+ *   output = W ⊕ V
+ *
+ * @param state Pointer to cipher state (used for S-box lookup)
+ * @param X0 Input word 0
+ * @param X1 Input word 1
+ * @param X2 Input word 2
+ * @param X3 Input word 3
+ * @param R1 Current R1 value (input)
+ * @param R2 Current R2 value (input)
+ * @param new_R1 Pointer to store new R1 value (output)
+ * @param new_R2 Pointer to store new R2 value (output)
+ * @param output Pointer to store function output (output)
+ *
+ * @return ZUC256_SUCCESS on success
+ * @return ZUC256_ERROR_NULL_PTR if any pointer is NULL
+ */
+int zuc256_f_function(const zuc256_state_t *state, uint32_t X0, uint32_t X1, uint32_t X2, uint32_t X3,
+                     uint32_t R1, uint32_t R2, uint32_t *new_R1, uint32_t *new_R2, uint32_t *output);
+
 #endif /* ZUC256_CORE_H */

@@ -328,6 +328,62 @@ zuc256_word_t zuc256_test_l2(zuc256_word_t X) {
 }
 
 /**
+ * @brief LFSR working mode shift function (Task 6)
+ *
+ * This function performs one step of the LFSR working mode shift operation.
+ * It updates the LFSR state according to the ZUC-256 specification:
+ *
+ * 1. u = s[0] ⊕ s[15] ⊕ (s[15] >> 16) ⊕ (s[0] << 15)
+ * 2. v = bit_reorganization output (currently simplified as s[0] ^ s[1])
+ * 3. s[0..14] = s[1..15] (shift left)
+ * 4. s[15] = (2^31 - 1 + u) ⊕ v
+ *
+ * @param state Pointer to cipher state containing LFSR registers
+ * @param v Pointer to store v value (output), can be NULL if not needed
+ *
+ * @return ZUC256_SUCCESS on success
+ * @return ZUC256_ERROR_NULL_PTR if state is NULL
+ */
+int zuc256_lfsr_mode_shift(zuc256_state_t *state, zuc256_word_t *v) {
+    /* Validate input parameters */
+    if (state == NULL) {
+        return ZUC256_ERROR_NULL_PTR;
+    }
+
+    /* Store original s[0] and s[15] for calculations */
+    zuc256_word_t s0 = state->s[0];
+    zuc256_word_t s15 = state->s[15];
+
+    /* 1. Calculate u: u = s[0] ⊕ s[15] ⊕ (s[15] >> 16) ⊕ (s[0] << 15) */
+    zuc256_word_t u = s0 ^ s15;
+    u = u ^ ((s15 >> 16) & 0xFFFF);  /* s[15] >> 16, masked to 16 bits */
+    u = u ^ ((s0 << 15) & ZUC256_WORD_MASK);  /* s[0] << 15, masked to 31 bits */
+
+    /* 2. Calculate v: simplified as s[0] ^ s[1] */
+    zuc256_word_t v_temp = s0 ^ state->s[1];
+
+    /* Store v if requested */
+    if (v != NULL) {
+        *v = v_temp;
+    }
+
+    /* 3. Shift left: s[0..14] = s[1..15] */
+    for (int i = 0; i < 15; i++) {
+        state->s[i] = state->s[i + 1];
+    }
+
+    /* 4. Calculate new s[15]: s[15] = (2^31 - 1 + u) ⊕ v */
+    /* 2^31 - 1 + u is equivalent to (ZUC256_WORD_MASK + u) */
+    zuc256_word_t new_s15 = (ZUC256_WORD_MASK + u) ^ v_temp;
+
+    /* Mask to ensure 31-bit value */
+    new_s15 &= ZUC256_WORD_MASK;
+    state->s[15] = new_s15;
+
+    return ZUC256_SUCCESS;
+}
+
+/**
  * @brief Bit reorganization function (Task 4)
  *
  * This function reorganizes bits from LFSR state registers to create
@@ -375,6 +431,116 @@ int zuc256_bit_reorganization(const zuc256_state_t *state, uint32_t *X0, uint32_
     *X3 |= (state->s[2] & 0xFF) << 16;                   /* s[2] low 8 bits to bits [23:16] */
     *X3 |= (state->s[1] & 0xFF) << 8;                    /* s[1] low 8 bits to bits [15:8] */
     *X3 |= (state->s[0] & 0xFF);                         /* s[0] low 8 bits to bits [7:0] */
+
+    return ZUC256_SUCCESS;
+}
+
+/* ============================================================================
+ * F Function Implementation (Task 5)
+ * ============================================================================ */
+
+/**
+ * @brief S-box lookup function (Task 5)
+ *
+ * This function performs S-box lookup with alternating S0/S1 selection
+ * based on the bitcount. Each bitcount value (0-31) determines which
+ * S-box to use and which bit to use from the word.
+ *
+ * The lookup mechanism:
+ * - For even bitcount (0, 2, 4, ..., 30): use S0 with low 8 bits of word
+ * - For odd bitcount (1, 3, 5, ..., 31): use S1 with high 8 bits of word
+ *
+ * @param state Pointer to cipher state containing bitcount
+ * @param word Input word to look up in S-box
+ * @return S-box lookup result
+ */
+uint32_t zuc256_s_box_lookup(const zuc256_state_t *state, uint32_t word) {
+    if (state == NULL) {
+        return 0;  /* Return 0 for NULL state (error handling) */
+    }
+
+    /* Extract bitcount from state (0-31) */
+    uint32_t bitcount = state->bitcount;
+
+    /* Check if bitcount is even or odd */
+    if ((bitcount & 1) == 0) {
+        /* Even bitcount: use S0 with low 8 bits */
+        uint8_t index = word & 0xFF;  /* Extract bits [7:0] */
+        return (uint32_t)ZUC256_S0[index];
+    } else {
+        /* Odd bitcount: use S1 with high 8 bits */
+        uint8_t index = (word >> 24) & 0xFF;  /* Extract bits [31:24] */
+        return (uint32_t)ZUC256_S1[index];
+    }
+}
+
+/**
+ * @brief F function (nonlinear function) - Task 5
+ *
+ * This function implements the nonlinear function F used in ZUC-256.
+ * The function computes:
+ *   W = X0 ⊕ R1
+ *   U = L1(W ⊕ X1)
+ *   V = L2(U ⊕ X2)
+ *   T = S1(U ⊕ X3) ⊕ V
+ *   new_R1 = S0(T) ⊕ U
+ *   new_R2 = T
+ *   output = W ⊕ V
+ *
+ * @param state Pointer to cipher state (used for S-box lookup)
+ * @param X0 Input word 0
+ * @param X1 Input word 1
+ * @param X2 Input word 2
+ * @param X3 Input word 3
+ * @param R1 Current R1 value (input)
+ * @param R2 Current R2 value (input)
+ * @param new_R1 Pointer to store new R1 value (output)
+ * @param new_R2 Pointer to store new R2 value (output)
+ * @param output Pointer to store function output (output)
+ *
+ * @return ZUC256_SUCCESS on success
+ * @return ZUC256_ERROR_NULL_PTR if any pointer is NULL
+ */
+int zuc256_f_function(const zuc256_state_t *state, uint32_t X0, uint32_t X1, uint32_t X2, uint32_t X3,
+                     uint32_t R1, uint32_t R2, uint32_t *new_R1, uint32_t *new_R2, uint32_t *output) {
+    /* Validate input parameters */
+    if (state == NULL || new_R1 == NULL || new_R2 == NULL || output == NULL) {
+        return ZUC256_ERROR_NULL_PTR;
+    }
+
+    /* Create temporary state for S-box lookup with appropriate bitcount */
+    zuc256_state_t temp_state;
+    temp_state = *state;
+
+    /* Compute W = X0 ⊕ R1 */
+    uint32_t W = X0 ^ R1;
+
+    /* Compute U = L1(W ⊕ X1) */
+    uint32_t W_X1 = W ^ X1;
+    uint32_t U = zuc256_l1_transform(W_X1);
+
+    /* Compute V = L2(U ⊕ X2) */
+    uint32_t U_X2 = U ^ X2;
+    uint32_t V = zuc256_l2_transform(U_X2);
+
+    /* For S1 lookup, we need odd bitcount */
+    temp_state.bitcount = 1;  /* Use odd bitcount for S1 */
+    uint32_t U_X3 = U ^ X3;
+    uint32_t S1_result = zuc256_s_box_lookup(&temp_state, U_X3);
+    uint32_t T = S1_result ^ V;
+
+    /* For S0 lookup, we need even bitcount */
+    temp_state.bitcount = 0;  /* Use even bitcount for S0 */
+    uint32_t S0_result = zuc256_s_box_lookup(&temp_state, T);
+
+    /* Compute new_R1 = S0(T) ⊕ U */
+    *new_R1 = S0_result ^ U;
+
+    /* Compute new_R2 = T */
+    *new_R2 = T;
+
+    /* Compute output = W ⊕ V */
+    *output = W ^ V;
 
     return ZUC256_SUCCESS;
 }
