@@ -105,6 +105,9 @@
 | **块大小**: 16 字节 | 128 位块大小，行业标准，与 AES 一致 |
 | **模块划分**: 5 个独立模块 | 清晰的关注点分离，便于维护和测试 |
 | **一次性和原地加密**: 支持 | 优化内存使用，提高 API 灵活性 |
+| **Phase 3 - 字节序**: 主机字节序（Decision A） | 针对 x86_64 平台，跨平台一致性待考虑 |
+| **Phase 3 - 构建系统**: Makefile | 统一构建系统，便于自动化测试和 CI/CD |
+| **Phase 3 - Git 策略**: 分步提交 | 细粒度版本控制，便于审查和回滚 |
 
 ## Issues Encountered
 <!-- Errors and how they were resolved -->
@@ -170,4 +173,95 @@
 - 密钥流生成结果会完全不同
 - 当前 39 个通过测试可能会失败
 - 需要重新生成 128-bit IV 版本的测试向量
+
+---
+
+## Stream Encryption Implementation Notes (Phase 3)
+
+### API 设计
+
+**函数签名 / Function Signatures**:
+```c
+int zuc256_encrypt_stream(
+    const uint8_t *key,           // 32-byte key / 32 字节密钥
+    const uint8_t *iv,            // 16-byte IV / 16 字节 IV
+    const uint8_t *plaintext,     // Input / 输入
+    uint8_t *ciphertext,          // Output / 输出
+    size_t length                 // Data length / 数据长度
+);
+
+int zuc256_decrypt_stream(
+    const uint8_t *key,           // 32-byte key / 32 字节密钥
+    const uint8_t *iv,            // 16-byte IV / 16 字节 IV
+    const uint8_t *ciphertext,    // Input / 输入
+    uint8_t *plaintext,          // Output / 输出
+    size_t length                 // Data length / 数据长度
+);
+```
+
+**设计特点 / Design Features**:
+- 流密码对称性：解密直接调用加密函数
+- 原地操作支持：input 和 output 可以指向同一地址
+- 完整参数验证：所有 NULL 指针都被检测
+- 安全清理：使用后清零敏感状态
+
+### 性能优化
+
+**32-bit 字处理 / 32-bit Word Processing**:
+- 一次处理 4 字节（32 位字）以提高效率
+- 减少密钥流生成函数调用次数
+- 单独处理剩余字节（0-3 字节）
+
+**内存访问模式 / Memory Access Pattern**:
+```
+For full_words times:
+  1. Generate 32-bit keystream word
+  2. Convert to byte array (host byte order)
+  3. XOR 4 bytes of input
+  4. Store to output
+```
+
+### 安全考虑
+
+**原地操作安全性 / In-place Operation Safety**:
+- 先读取 input，再写入 output
+- 当 input == output 时，仍然正确工作
+- 避免数据损坏
+
+**密钥流重用防护 / Keystream Reuse Protection**:
+- 文档警告：绝不能重用 (key, IV) 对
+- 每次加密都重新初始化状态
+- 使用后立即清空敏感数据（memset）
+
+**参数验证 / Parameter Validation**:
+- 检测所有 NULL 指针
+- 早期失败防止段错误
+- 返回一致的错误码
+
+### 测试覆盖
+
+**6 个测试用例 / 6 Test Cases**:
+1. 基本加密解密 - 验证核心功能
+2. 原地加密 - 验证原地操作
+3. 空指针检查 - 验证错误处理
+4. 不同密钥 - 验证密钥敏感性
+5. 长数据 - 验证 100 字节处理（剩余字节）
+6. 不同 IV - 验证 IV 敏感性
+
+**测试结果 / Test Results**: 6/6 通过 (100%)
+
+### 关键实现细节
+
+**主机字节序实现 / Host Byte Order Implementation**:
+```c
+const uint8_t *ks_bytes = (const uint8_t *)&keystream_word;
+for (size_t j = 0; j < 4; j++) {
+    output[i * 4 + j] = input[i * 4 + j] ^ ks_bytes[j];
+}
+```
+
+**影响**:
+- x86_64（小端序）：低字节在前
+- 不同架构结果可能不同
+- 跨平台一致性需要在 Phase 6+ 考虑
 

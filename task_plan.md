@@ -9,7 +9,7 @@
 实现基于《A New Initialization Scheme of the ZUC-256 Stream Cipher》文档的完整 C 语言版本，包括核心流密码、MAC 功能（32/64/128 位标签）、以及 CBC/CFB/OFB 加密模式封装，通过文档测试向量验证，达到工业级代码质量。
 
 ## Current Phase
-Phase 2
+Phase 3
 
 ## Phases
 
@@ -35,11 +35,16 @@ Phase 2
 - **Status:** complete
 
 ### Phase 3: Stream Encryption Interface
-- [ ] 实现 zuc256_stream.h/c
-- [ ] 实现 zuc256_encrypt_stream()
-- [ ] 实现 zuc256_decrypt_stream()
-- [ ] 支持原地加密（in/out 指针相同）
-- **Status:** pending
+- [x] 实现 zuc256_stream.h（已存在）
+- [x] 实现 zuc256_stream.c（详细注释，450+ 行）
+- [x] 实现 zuc256_encrypt_stream()（完整参数验证）
+- [x] 实现 zuc256_decrypt_stream()（委托给加密函数）
+- [x] 支持原地加密（in/out 指针相同）
+- [x] 创建测试文件 test_stream.c（6 个测试用例）
+- [x] 创建 Makefile（统一构建系统）
+- **关键决策**: 使用主机字节序（Decision A）
+- **测试结果**: 6/6 测试通过
+- **Status:** complete
 
 ### Phase 4: MAC Functionality
 - [ ] 实现 zuc256_mac.h/c
