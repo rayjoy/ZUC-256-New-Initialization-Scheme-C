@@ -326,3 +326,55 @@ zuc256_word_t zuc256_test_l1(zuc256_word_t X) {
 zuc256_word_t zuc256_test_l2(zuc256_word_t X) {
     return zuc256_l2_transform(X);
 }
+
+/**
+ * @brief Bit reorganization function (Task 4)
+ *
+ * This function reorganizes bits from LFSR state registers to create
+ * X0, X1, X2, X3 values for the nonlinear function F.
+ *
+ * The reorganization extracts bytes from the 31-bit LFSR registers:
+ * - High 8 bits: from bits [30:23] of s[i]
+ * - Low 8 bits: from bits [7:0] of s[i]
+ *
+ * @param state Pointer to cipher state containing LFSR registers
+ * @param X0 Pointer to store X0 value (output)
+ * @param X1 Pointer to store X1 value (output)
+ * @param X2 Pointer to store X2 value (output)
+ * @param X3 Pointer to store X3 value (output)
+ *
+ * @return ZUC256_SUCCESS on success
+ * @return ZUC256_ERROR_NULL_PTR if state or any X pointer is NULL
+ */
+int zuc256_bit_reorganization(const zuc256_state_t *state, uint32_t *X0, uint32_t *X1, uint32_t *X2, uint32_t *X3) {
+    /* Validate input parameters */
+    if (state == NULL || X0 == NULL || X1 == NULL || X2 == NULL || X3 == NULL) {
+        return ZUC256_ERROR_NULL_PTR;
+    }
+
+    /* X0 = s[15] high 8 bits || s[14] low 8 bits || s[13] low 8 bits || s[12] low 8 bits */
+    *X0 = ((state->s[15] >> 23) & 0xFF) << 24;           /* s[15] high 8 bits to bits [31:24] */
+    *X0 |= (state->s[14] & 0xFF) << 16;                   /* s[14] low 8 bits to bits [23:16] */
+    *X0 |= (state->s[13] & 0xFF) << 8;                    /* s[13] low 8 bits to bits [15:8] */
+    *X0 |= (state->s[12] & 0xFF);                         /* s[12] low 8 bits to bits [7:0] */
+
+    /* X1 = s[11] high 8 bits || s[10] low 8 bits || s[9] low 8 bits || s[8] low 8 bits */
+    *X1 = ((state->s[11] >> 23) & 0xFF) << 24;           /* s[11] high 8 bits to bits [31:24] */
+    *X1 |= (state->s[10] & 0xFF) << 16;                   /* s[10] low 8 bits to bits [23:16] */
+    *X1 |= (state->s[9] & 0xFF) << 8;                    /* s[9] low 8 bits to bits [15:8] */
+    *X1 |= (state->s[8] & 0xFF);                         /* s[8] low 8 bits to bits [7:0] */
+
+    /* X2 = s[7] high 8 bits || s[6] low 8 bits || s[5] low 8 bits || s[4] low 8 bits */
+    *X2 = ((state->s[7] >> 23) & 0xFF) << 24;            /* s[7] high 8 bits to bits [31:24] */
+    *X2 |= (state->s[6] & 0xFF) << 16;                   /* s[6] low 8 bits to bits [23:16] */
+    *X2 |= (state->s[5] & 0xFF) << 8;                    /* s[5] low 8 bits to bits [15:8] */
+    *X2 |= (state->s[4] & 0xFF);                         /* s[4] low 8 bits to bits [7:0] */
+
+    /* X3 = s[3] high 8 bits || s[2] low 8 bits || s[1] low 8 bits || s[0] low 8 bits */
+    *X3 = ((state->s[3] >> 23) & 0xFF) << 24;            /* s[3] high 8 bits to bits [31:24] */
+    *X3 |= (state->s[2] & 0xFF) << 16;                   /* s[2] low 8 bits to bits [23:16] */
+    *X3 |= (state->s[1] & 0xFF) << 8;                    /* s[1] low 8 bits to bits [15:8] */
+    *X3 |= (state->s[0] & 0xFF);                         /* s[0] low 8 bits to bits [7:0] */
+
+    return ZUC256_SUCCESS;
+}
