@@ -17,7 +17,7 @@ LDFLAGS =
 
 # Test executables / 测试可执行文件
 # All test programs to build / 要构建的所有测试程序
-TESTS = test_compile test_lfsr test_bru test_f_function test_lfsr_mode test_init_keystream test_stream test_mac test_modes test_vectors_verify
+TESTS = test_compile test_lfsr test_bru test_f_function test_lfsr_mode test_init_keystream test_stream test_mac test_modes test_vectors_verify test_pdf_vectors
 
 # Source files for stream test / 流测试的源文件
 STREAM_SOURCES = test_stream.c ../src/zuc256_stream.c ../src/zuc256_core.c
@@ -87,6 +87,10 @@ test_modes: $(MODES_SOURCES)
 
 # Vectors verification test requires only core / 向量验证测试只需要核心实现
 test_vectors_verify: test_vectors_verify.c $(CORE_SOURCES)
+	$(CC) $(CFLAGS) -o $@ $^
+
+# PDF vectors test requires only core / PDF 向量测试只需要核心实现
+test_pdf_vectors: test_pdf_vectors.c $(CORE_SOURCES)
 	$(CC) $(CFLAGS) -o $@ $^
 
 # Clean build artifacts / 清理构建产物
