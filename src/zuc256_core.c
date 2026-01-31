@@ -63,18 +63,165 @@ static zuc256_word_t zuc256_l2_transform(zuc256_word_t X) {
 }
 
 /* ============================================================================
+ * LFSR Initialization Functions
+ * ============================================================================ */
+
+/**
+ * @brief LFSR initialization - Step 1: Base loading
+ *
+ * This function performs the base loading of the LFSR registers with key bits
+ * and d constants. For each register s[i]:
+ *   s[i] = (k_i << 15) | (d_i << 8) | 0x00
+ * where k_i is 16 bits from the key, and d_i is 7 bits from the d constant array.
+ *
+ * Key is split into 16-bit words in big-endian order:
+ *   k_0 = Key[0..1], k_1 = Key[2..3], ..., k_15 = Key[30..31]
+ *
+ * @param state Pointer to cipher state
+ * @param key Pointer to 32-byte key
+ *
+ * @note This is a static internal function
+ */
+static void lfsr_init_base(zuc256_state_t *state, const uint8_t *key) {
+    int i;
+
+    /* Load each LFSR register with key bits and d constant */
+    for (i = 0; i < 16; i++) {
+        /* Extract 16-bit key word k_i in big-endian order */
+        uint16_t k_i = GET_U16_BE(key + i * 2);
+
+        /* Get 7-bit d constant and place it in bits [14:8] */
+        uint16_t d_i = (uint16_t)ZUC256_D[i];
+
+        /* Construct s[i] = k_i (bits [30:15]) | d_i (bits [14:8]) | 0 (bits [7:0]) */
+        state->s[i] = ((zuc256_word_t)k_i << 15) | ((zuc256_word_t)d_i << 8);
+
+        /* Mask to ensure 31-bit value */
+        state->s[i] &= ZUC256_WORD_MASK;
+    }
+}
+
+/**
+ * @brief LFSR initialization - Step 2: IV loading into s[15]
+ *
+ * This function loads the first two IV words into the high bits of s[15]:
+ *   s[15] |= (IV_0 << 8) | IV_1
+ *
+ * IV is split into 16-bit words in big-endian order:
+ *   IV_0 = IV[0..1], IV_1 = IV[2..3], ..., IV_7 = IV[14..15]
+ *
+ * @param state Pointer to cipher state
+ * @param iv Pointer to 16-byte IV
+ *
+ * @note This is a static internal function
+ */
+static void lfsr_load_iv(zuc256_state_t *state, const uint8_t *iv) {
+    /* Extract IV_0 and IV_1 in big-endian order */
+    uint16_t IV_0 = GET_U16_BE(iv + 0);
+    uint16_t IV_1 = GET_U16_BE(iv + 2);
+
+    /* Load IV into s[15] high bits */
+    /* s[15] already has k_15 || d_15 || 0x00 from base loading */
+    /* Now we OR in (IV_0 << 8) | IV_1 */
+    state->s[15] |= ((zuc256_word_t)IV_0 << 8) | (zuc256_word_t)IV_1;
+
+    /* Mask to ensure 31-bit value */
+    state->s[15] &= ZUC256_WORD_MASK;
+}
+
+/**
+ * @brief LFSR initialization - Step 3: IV addition with key extension
+ *
+ * This function adds IV words and key extension words to LFSR registers s[0]..s[10]:
+ *   s[i] = (s[i] + IV_{i+2}) mod (2^31 - 1), for i = 0..10
+ *
+ * IV words IV_2..IV_7 come from the IV (6 words).
+ * IV words IV_8..IV_11 come from key extension (Key[16..23], 4 words).
+ *
+ * Total: IV_2..IV_11 = 10 words, matching s[0]..s[10]
+ *
+ * @param state Pointer to cipher state
+ * @param iv Pointer to 16-byte IV
+ * @param key Pointer to 32-byte key (for key extension)
+ *
+ * @note This is a static internal function
+ */
+static void lfsr_add_iv_and_keyext(zuc256_state_t *state, const uint8_t *iv, const uint8_t *key) {
+    int i;
+
+    /* Process s[0]..s[10] with IV words IV_2..IV_12 */
+    for (i = 0; i <= 10; i++) {
+        uint16_t IV_word;
+
+        /* Extract appropriate IV word */
+        if (i < 6) {
+            /* IV_2..IV_7 come from the IV array (indices 4..15) */
+            IV_word = GET_U16_BE(iv + (i + 2) * 2);
+        } else {
+            /* IV_8..IV_11 come from key extension (Key[16..23]) */
+            /* i=6 -> IV_8 = Key[16..17], i=7 -> IV_9 = Key[18..19], etc. */
+            IV_word = GET_U16_BE(key + 16 + (i - 6) * 2);
+        }
+
+        /* Add IV word to s[i] modulo (2^31 - 1) */
+        state->s[i] += IV_word;
+
+        /* Perform modulo (2^31 - 1) reduction */
+        if (state->s[i] >= ZUC256_WORD_MASK) {
+            state->s[i] -= ZUC256_WORD_MASK;
+        }
+
+        /* Mask to ensure 31-bit value */
+        state->s[i] &= ZUC256_WORD_MASK;
+    }
+}
+
+/* ============================================================================
  * Core API Implementation
  * ============================================================================ */
 
 /**
  * @brief Initialize ZUC-256 cipher state with key and IV
  *
- * Implementation to be added in Task 5
+ * This function initializes the LFSR and FSM with the provided key and IV.
+ * For Task 3, we implement the basic initialization without the 49-round
+ * initialization process (to be added in Task 7).
+ *
+ * @param key Pointer to 32-byte (256-bit) key
+ * @param iv Pointer to 16-byte (128-bit) initialization vector
+ * @param state Pointer to state structure to initialize
+ *
+ * @return ZUC256_SUCCESS on success
+ * @return ZUC256_ERROR_NULL_PTR if any pointer is NULL
+ *
+ * @note In Task 7, we will add the 49-round initialization process
  */
 int zuc256_init(const uint8_t *key, const uint8_t *iv, zuc256_state_t *state) {
-    (void)key;
-    (void)iv;
-    (void)state;
+    /* Validate input parameters */
+    if (key == NULL || iv == NULL || state == NULL) {
+        return ZUC256_ERROR_NULL_PTR;
+    }
+
+    /* Step 1: Base loading - load key and d constants into LFSR */
+    lfsr_init_base(state, key);
+
+    /* Step 2: Load IV into s[15] */
+    lfsr_load_iv(state, iv);
+
+    /* Step 3: Add IV and key extension to s[0]..s[10] */
+    lfsr_add_iv_and_keyext(state, iv, key);
+
+    /* Initialize FSM registers to zero (will be initialized in Task 7) */
+    state->R1 = 0;
+    state->R2 = 0;
+
+    /* Initialize bit counter */
+    state->bitcount = 0;
+
+    /* Mark state as initialized */
+    /* Note: In Task 7, this will be set after 49-round initialization */
+    state->initialized = 1;
+
     return ZUC256_SUCCESS;
 }
 
