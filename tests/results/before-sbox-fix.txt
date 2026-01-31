@@ -1,0 +1,125 @@
+========================================
+ZUC-256 Task 7 & 8 Tests
+Task 7: 49-Round Initialization
+Task 8: Keystream Generation
+========================================
+
+========================================
+TASK 7: 49-ROUND INITIALIZATION TESTS
+========================================
+
+=== Task 7 Test 1: Basic Initialization ===
+  PASS: Initialization returns SUCCESS
+  PASS: State is marked as initialized
+
+=== Task 7 Test 2: Initialization with Values ===
+Key: 000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F
+IV: FFFEFDFCFBFAF9F8F7F6F5F4F3F2F1F0
+  PASS: Initialization with specific values succeeds
+  PASS: State is initialized
+  R1 after init: 0x53DCC548
+  R2 after init: 0xC882F173
+
+=== Task 7 Test 3: NULL Pointer Checks ===
+  PASS: NULL key returns error
+  PASS: NULL IV returns error
+  PASS: NULL state returns error
+
+=== Task 7 Test 4: LFSR State Verification ===
+  PASS: Initialization succeeds
+  LFSR state after 49 rounds:
+    s[ 0] = 0x35BF3D65
+    s[ 1] = 0x2BF87791
+    s[ 2] = 0x0063C55F
+    s[ 3] = 0x40B8A8D1
+    s[ 4] = 0x3AF2D2BD
+    s[ 5] = 0x3B1804D3
+    s[ 6] = 0x19AC30AA
+    s[ 7] = 0x5C5F8ED0
+    s[ 8] = 0x09D17656
+    s[ 9] = 0x0D7C6852
+    s[10] = 0x0DEFC04A
+    s[11] = 0x419C9CCE
+    s[12] = 0x13D0FAF7
+    s[13] = 0x0E83DE17
+    s[14] = 0x4C2CA348
+    s[15] = 0x007D5200
+  PASS: LFSR registers are 31-bit
+  PASS: LFSR registers are 31-bit
+  PASS: LFSR registers are 31-bit
+  PASS: LFSR registers are 31-bit
+  PASS: LFSR registers are 31-bit
+  PASS: LFSR registers are 31-bit
+  PASS: LFSR registers are 31-bit
+  PASS: LFSR registers are 31-bit
+  PASS: LFSR registers are 31-bit
+  PASS: LFSR registers are 31-bit
+  PASS: LFSR registers are 31-bit
+  PASS: LFSR registers are 31-bit
+  PASS: LFSR registers are 31-bit
+  PASS: LFSR registers are 31-bit
+  PASS: LFSR registers are 31-bit
+  PASS: LFSR registers are 31-bit
+
+=== Task 7 Test 5: Different Keys Produce Different States ===
+  State1 R1: 0x3E442045, R2: 0xA177239E
+  State2 R1: 0xF67F79D5, R2: 0x99AE753D
+  PASS: Different keys produce different states
+
+========================================
+TASK 8: KEYSTREAM GENERATION TESTS
+========================================
+
+=== Task 8 Test 6: Basic Keystream Generation ===
+  PASS: Initialization succeeds
+  PASS: Keystream generation succeeds
+Keystream: 0BD7655F BAAD05BD 0A2BDF08 F38C702E 
+  PASS: State remains initialized after generation
+
+=== Task 8 Test 7: NULL Pointer Checks ===
+  PASS: NULL state returns error
+  PASS: NULL output returns error
+  PASS: Zero words returns error
+
+=== Task 8 Test 8: Generation Without Initialization ===
+  PASS: Generation without initialization returns error
+
+=== Task 8 Test 9: Large Keystream Generation ===
+  PASS: Initialization succeeds
+  PASS: Large keystream generation succeeds
+  First word: 0x0BD7655F
+  Last word: 0xE614F8C5
+
+=== Task 8 Test 10: Keystream Uniqueness ===
+  PASS: Consecutive keystream blocks are different
+  Block 1 first word: 0x0BD7655F
+  Block 2 first word: 0xA72CD018
+
+=== Task 8 Test 11: Different Keys Produce Different Keystreams ===
+  PASS: Different keys produce different keystreams
+  Keystream1 with key[0]=0x00: 0BD7655F BAAD05BD
+  Keystream2 with key[0]=0xFF: 3162FC5F DF5AFF4D
+
+=== Task 8 Test 12: Different IVs Produce Different Keystreams ===
+  PASS: Different IVs produce different keystreams
+  Keystream1 with IV[0]=0x00: 0BD7655F BAAD05BD
+  Keystream2 with IV[0]=0xFF: 0C05934E 5BEAEB2F
+
+========================================
+INTEGRATION TESTS
+========================================
+
+=== Integration Test 13: Clear State and Reinitialize ===
+  PASS: State is cleared
+  PASS: Reinitialized state produces same keystream
+  First keystream:  0BD7655F BAAD05BD
+  Second keystream: 0BD7655F BAAD05BD
+
+========================================
+TEST SUMMARY
+========================================
+Tests Passed: 39
+Tests Failed: 0
+Total Tests:  39
+
+All tests PASSED!
