@@ -5,6 +5,22 @@
   WHEN: Update after ANY discovery (2-Action Rule)
 -->
 
+## Important Algorithm Adjustment
+**标准 ZUC-256 vs 我们的实现**:
+- 标准 ZUC-256: 256-bit Key + **184-bit IV**（23 字节）
+- 我们的实现: 256-bit Key + **128-bit IV**（16 字节）← 应用场景需求
+
+**调整方案讨论中**:
+- 方案 A: 截断式（只用 IV 前 128 位，剩余填 0）
+- 方案 B: 扩展式（用密钥扩展填充剩余位）- 推荐
+- 方案 C: 重映射式（重新设计 Key/IV 到 LFSR 的映射）
+- **待用户确认后确定最终方案**
+
+**核心原则**:
+- 保持 PDF 文档的核心算法（LFSR、F 函数、S 盒等）不变
+- 修改 IV 装载逻辑：简化为 128 位（16 字节）
+- LFSR 初始化：剩余位用密钥扩展或固定值填充
+
 ## Requirements
 <!-- Captured from user request -->
 基于《A New Initialization Scheme of the ZUC-256 Stream Cipher》文档，实现：

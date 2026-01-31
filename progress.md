@@ -17,10 +17,16 @@
   - 确认错误处理：详细错误码设计
   - 启动 planning-with-files skill
   - 创建 task_plan.md、findings.md、progress.md
+  - 初始化 git 仓库，提交初始规划（commit 06b1636）
+  - 读取 ZUC-256 PDF 文档，提取算法规格
+  - **重要调整**: 确认 IV 长度从标准 184-bit 调整为 128-bit（应用场景需求）
+  - 讨论了 3 种 IV 调整方案（截断式/扩展式/重映射式）
+  - 启动 writing-plans skill，准备制定详细实现计划
 - Files created/modified:
-  - task_plan.md (created)
-  - findings.md (created)
-  - progress.md (created)
+  - task_plan.md (created, updated)
+  - findings.md (created, updated)
+  - progress.md (created, updated)
+  - .git/ (initialized)
 
 ### Phase 2: Core Implementation
 - **Status:** pending
