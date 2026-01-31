@@ -17,7 +17,7 @@ LDFLAGS =
 
 # Test executables / 测试可执行文件
 # All test programs to build / 要构建的所有测试程序
-TESTS = test_compile test_lfsr test_bru test_f_function test_lfsr_mode test_init_keystream test_stream test_mac test_modes test_vectors_verify test_performance test_mac_vectors
+TESTS = test_compile test_lfsr test_bru test_f_function test_lfsr_mode test_init_keystream test_stream test_mac test_modes test_vectors_verify
 
 # Source files for stream test / 流测试的源文件
 STREAM_SOURCES = test_stream.c ../src/zuc256_stream.c ../src/zuc256_core.c
@@ -88,16 +88,6 @@ test_modes: $(MODES_SOURCES)
 # Vectors verification test requires only core / 向量验证测试只需要核心实现
 test_vectors_verify: test_vectors_verify.c $(CORE_SOURCES)
 	$(CC) $(CFLAGS) -o $@ $^
-
-# Performance test requires all modules / 性能测试需要所有模块
-PERF_SOURCES = test_performance.c ../src/zuc256_stream.c ../src/zuc256_mac.c ../src/zuc256_modes.c ../src/zuc256_core.c
-test_performance: $(PERF_SOURCES)
-	$(CC) $(CFLAGS) -o $@ $(PERF_SOURCES)
-
-# MAC vectors test requires MAC module / MAC 向量测试需要 MAC 模块
-MACVEC_SOURCES = test_mac_vectors.c ../src/zuc256_mac.c ../src/zuc256_core.c
-test_mac_vectors: $(MACVEC_SOURCES)
-	$(CC) $(CFLAGS) -o $@ $(MACVEC_SOURCES)
 
 # Clean build artifacts / 清理构建产物
 clean:

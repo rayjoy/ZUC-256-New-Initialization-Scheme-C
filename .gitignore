@@ -1,0 +1,18 @@
+# Build artifacts / 构建产物
+*.o
+*.a
+lib*.a
+
+# Test executables / 测试可执行文件
+tests/test_*
+tests/generate_vectors
+
+# IDE files / IDE 文件
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files / 操作系统文件
+.DS_Store
+Thumbs.db
