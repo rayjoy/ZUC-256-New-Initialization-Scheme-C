@@ -31,7 +31,8 @@ Phase 2
 - [x] 实现 FSM 和 F 函数（S 盒、L1/L2）
 - [x] 实现密钥流生成核心逻辑
 - [x] 实现 zuc256_init() 和 zuc256_generate_keystream()
-- **Status:** complete
+- [ ] **⚠️ S 盘数据修正** - 发现 S 盘数据不正确，需要替换
+- **Status:** needs_correction
 
 ### Phase 3: Stream Encryption Interface
 - [ ] 实现 zuc256_stream.h/c
@@ -75,7 +76,7 @@ Phase 2
 
 ## Key Questions
 1. ~~LFSR 的 d0-d15 常量具体值是多少？~~ ✅ 已提取
-2. ~~S 盒（S0、S1）的具体数据是什么？~~ ✅ 已提取（256 字节）
+2. ~~S 盒（S0、S1）的具体数据是什么？~~ ⚠️ **已从 ZUC-128 规范提取，但发现数据错误**
 3. ~~初始化轮数具体是多少轮？~~ ✅ 已确认 48+1=49 轮
 4. ~~如何调整 184-bit IV 装载逻辑到 128-bit？~~ ✅ 已确认方案 B（扩展式）
 5. **Key/IV 的精确位级装载映射是什么？**← 待详细设计
@@ -83,6 +84,7 @@ Phase 2
 7. MAC 的标签长度相关常量是什么？← 待提取
 8. 测试向量的具体值是什么？← 待提取
 9. **128-bit IV 版本的测试向量如何获取/调整？**← 需要讨论
+10. **⚠️ S 盒数据替换计划？**← 正在使用 writing-plans skill 制定
 
 ## Decisions Made
 | Decision | Rationale |
@@ -103,10 +105,16 @@ Phase 2
 |-------|---------|------------|
 | CLAUDE_PLUGIN_ROOT 环境变量未设置 | 1 | 直接查找 skill 目录位置 |
 | session-catchup.py 脚本路径问题 | 1 | 跳过，这是新项目无需恢复上下文 |
+| **S 盘数据定义错误** | 1 | 用户发现 sbox.txt 包含正确数据；待使用 writing-plans skill 制定替换计划 |
 
 ## Notes
 - 必须严格遵循 ZUC-256 文档的算法描述
 - 常量（d0-d15、S 盒、L1/L2）必须与文档一致，不得擅自修改
+- **⚠️ 重要**：2026-01-31 发现 S 盒数据定义错误
+  - sbox.txt 包含正确的 S 盒数据
+  - 需要替换 zuc256_common.h 中的 ZUC256_S0 和 ZUC256_S1
+  - 替换后需重新运行所有测试
+  - 需要重新生成 128-bit IV 版本的测试向量
 - 重点是通过文档测试向量验证
 - 代码优先级：正确性 > 清晰性 > 性能
 - 避免核心循环中的 malloc/free 和 printf

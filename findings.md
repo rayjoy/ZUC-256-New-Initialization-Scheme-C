@@ -125,7 +125,10 @@
 ## To Extract from PDF
 <!-- 需要从 ZUC-256 PDF 文档提取的算法细节 -->
 - [x] d0-d15 常量值 → 已提取到 docs/algorithm-constants.md
-- [x] S 盒（S0、S1）数据 → 已从 ZUC-128 规范提取（256 字节）
+- [x] S 盒（S0、S1）数据 → ⚠️ **已从 ZUC-128 规范提取，但发现数据错误**
+  - 原数据来源：ZUC-128 规范（可能来源不准确）
+  - 正确数据来源：sbox.txt（用户提供）
+  - 状态：待替换 zuc256_common.h 中的数据
 - [x] L1、L2 线性变换矩阵 → 已提取 4x4 MDS 矩阵
 - [x] 初始化轮数 → 已确认：48+1=49 轮
 - [x] Key/IV 装载方式细节 → 已设计 128-bit IV 装载方案
@@ -137,3 +140,34 @@
 ---
 *Update this file after every 2 view/browser operations*
 *This prevents visual information from being lost*
+
+## S 盒数据问题（Critical Discovery - 2026-01-31）
+
+**问题发现**:
+- 用户发现 src/zuc256_common.h 中的 S 盒数据定义不正确
+- `/home/ray/source/zuc256/sbox.txt` 包含正确的 S 盒数据
+
+**S 盒对比**:
+- 当前 zuc256_common.h: S0[15] = 0xC5, S1[1] = 0xC6
+- sbox.txt: S0[15] = 0xcb, S1[1] = 0xc2
+- 几乎全部 256 字节都不同
+
+**数据来源**:
+- sbox.txt 格式（修复后）:
+  ```c
+  u8 S0[256] = {
+  0x3e,0x72,0x5b,0x47,0xca,0xe0,0x00,0x33,0x04,0xd1,0x54,0x98,0x09,0xb9,0x6d,0xcb,
+  // ... (256 bytes total)
+  ```
+
+**用户决策**:
+- ✅ 选择 **Option A**：使用 sbox.txt 的 S 盒数据
+- 需要替换 zuc256_common.h 中的 ZUC256_S0 和 ZUC256_S1 数组
+- 需要重新运行所有测试并生成新的测试向量
+
+**影响范围**:
+- 所有使用 F 函数的输出都会改变
+- 密钥流生成结果会完全不同
+- 当前 39 个通过测试可能会失败
+- 需要重新生成 128-bit IV 版本的测试向量
+

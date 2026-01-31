@@ -169,3 +169,34 @@
 
 ---
 *Update after completing each phase or encountering errors*
+
+### S 盒数据发现问题（Session Recovery 后）
+- **Status:** in_progress
+- **Started:** 2026-01-31（session recovery 后）
+- **Issue:** 用户发现 S 盒定义不正确
+- Actions taken:
+  - 用户指出 `/home/ray/source/zuc256/sbox.txt` 包含正确的 S 盒数据
+  - 第一次读取 sbox.txt：发现格式问题（西里尔字母 'х'、格式错误的数字如 0x6da、0x116）
+  - 用户修复了 sbox.txt 格式问题
+  - 第二次读取：确认文件包含 512 个正确的十六进制数（S0[256] 和 S1[256]）
+  - 与 src/zuc256_common.h 对比：发现几乎全部 256 字节都不同
+  - 用户确认选择 **Option A**：使用 sbox.txt 的 S 盒数据替换当前实现
+- Pending:
+  - 使用 writing-plans skill 创建详细的 S 盒替换计划
+  - 替换 zuc256_common.h 中的 ZUC256_S0 和 ZUC256_S1 数组
+  - 重新运行所有测试（当前 39 个测试可能失败）
+  - 重新生成 128-bit IV 版本的测试向量
+- Files identified:
+  - sbox.txt (contains correct S-box data, untracked)
+  - src/zuc256_common.h (needs S-box replacement)
+
+
+## Updated 5-Question Reboot Check (After S-box Discovery)
+| Question | Answer |
+|----------|--------|
+| Where am I? | Phase 2: Core Implementation（标记完成，但发现 S 盒数据问题需要修正） |
+| Where am I going? | 先修正 S 盒数据，然后重新验证测试，再继续 Phase 3-7 |
+| What's the goal? | 实现完整的 ZUC-256 C 语言版本，使用正确的 S 盒数据，通过测试向量验证，达到工业级质量 |
+| What have I learned? | S 盒数据定义错误；sbox.txt 包含正确的数据；需要替换后重新测试 |
+| What have I done? | Phase 2 完成，但发现 S 盒数据需要修正；用户已确认使用 sbox.txt 数据 |
+
