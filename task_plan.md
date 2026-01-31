@@ -31,8 +31,8 @@ Phase 2
 - [x] 实现 FSM 和 F 函数（S 盒、L1/L2）
 - [x] 实现密钥流生成核心逻辑
 - [x] 实现 zuc256_init() 和 zuc256_generate_keystream()
-- [ ] **⚠️ S 盘数据修正** - 发现 S 盘数据不正确，需要替换
-- **Status:** needs_correction
+- [x] **S 盘数据修正** - 已替换为正确的 sbox.txt 数据
+- **Status:** complete
 
 ### Phase 3: Stream Encryption Interface
 - [ ] 实现 zuc256_stream.h/c
