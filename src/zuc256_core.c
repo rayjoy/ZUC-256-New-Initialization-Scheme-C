@@ -184,8 +184,7 @@ static void lfsr_add_iv_and_keyext(zuc256_state_t *state, const uint8_t *iv, con
  * @brief Initialize ZUC-256 cipher state with key and IV
  *
  * This function initializes the LFSR and FSM with the provided key and IV.
- * For Task 3, we implement the basic initialization without the 49-round
- * initialization process (to be added in Task 7).
+ * It performs the complete initialization process including 49 rounds.
  *
  * @param key Pointer to 32-byte (256-bit) key
  * @param iv Pointer to 16-byte (128-bit) initialization vector
@@ -194,9 +193,12 @@ static void lfsr_add_iv_and_keyext(zuc256_state_t *state, const uint8_t *iv, con
  * @return ZUC256_SUCCESS on success
  * @return ZUC256_ERROR_NULL_PTR if any pointer is NULL
  *
- * @note In Task 7, we will add the 49-round initialization process
+ * @note Task 7: Full 49-round initialization implementation
  */
 int zuc256_init(const uint8_t *key, const uint8_t *iv, zuc256_state_t *state) {
+    int i;
+    int ret;
+
     /* Validate input parameters */
     if (key == NULL || iv == NULL || state == NULL) {
         return ZUC256_ERROR_NULL_PTR;
@@ -211,15 +213,44 @@ int zuc256_init(const uint8_t *key, const uint8_t *iv, zuc256_state_t *state) {
     /* Step 3: Add IV and key extension to s[0]..s[10] */
     lfsr_add_iv_and_keyext(state, iv, key);
 
-    /* Initialize FSM registers to zero (will be initialized in Task 7) */
+    /* Initialize FSM registers to zero */
     state->R1 = 0;
     state->R2 = 0;
 
     /* Initialize bit counter */
     state->bitcount = 0;
 
+    /* Task 7: Perform 49 rounds of initialization */
+    for (i = 0; i < ZUC256_INIT_ROUNDS; i++) {
+        uint32_t X0, X1, X2, X3;
+
+        /* Step 1: Bit reorganization to get X0, X1, X2, X3 */
+        ret = zuc256_bit_reorganization(state, &X0, &X1, &X2, &X3);
+        if (ret != ZUC256_SUCCESS) {
+            return ret;
+        }
+
+        /* Step 2: F function to update FSM (R1, R2) */
+        /* Note: In initialization mode, F output is discarded */
+        uint32_t new_R1, new_R2, f_output;
+        ret = zuc256_f_function(state, X0, X1, X2, X3,
+                               state->R1, state->R2, &new_R1, &new_R2, &f_output);
+        if (ret != ZUC256_SUCCESS) {
+            return ret;
+        }
+
+        /* Update FSM registers */
+        state->R1 = new_R1;
+        state->R2 = new_R2;
+
+        /* Step 3: LFSR mode shift */
+        ret = zuc256_lfsr_mode_shift(state, NULL);
+        if (ret != ZUC256_SUCCESS) {
+            return ret;
+        }
+    }
+
     /* Mark state as initialized */
-    /* Note: In Task 7, this will be set after 49-round initialization */
     state->initialized = 1;
 
     return ZUC256_SUCCESS;
@@ -228,12 +259,71 @@ int zuc256_init(const uint8_t *key, const uint8_t *iv, zuc256_state_t *state) {
 /**
  * @brief Generate keystream from ZUC-256 state
  *
- * Implementation to be added in Task 7
+ * This function generates the specified number of 32-bit keystream words.
+ * The state is updated after each word generation.
+ *
+ * Task 8: Implementation of keystream generation
+ *
+ * @param state Pointer to initialized cipher state
+ * @param output Buffer to store generated keystream words (must have space for 'words' entries)
+ * @param words Number of 32-bit words to generate
+ *
+ * @return ZUC256_SUCCESS on success
+ * @return ZUC256_ERROR_NULL_PTR if state or output is NULL
+ * @return ZUC256_ERROR_INVALID_STATE if state is not initialized
+ * @return ZUC256_ERROR_INVALID_SIZE if words is zero
  */
 int zuc256_generate_keystream(zuc256_state_t *state, uint32_t *output, size_t words) {
-    (void)state;
-    (void)output;
-    (void)words;
+    size_t i;
+    int ret;
+
+    /* Validate input parameters */
+    if (state == NULL || output == NULL) {
+        return ZUC256_ERROR_NULL_PTR;
+    }
+
+    /* Check if state is initialized */
+    if (state->initialized == 0) {
+        return ZUC256_ERROR_INVALID_STATE;
+    }
+
+    /* Check if words is valid */
+    if (words == 0) {
+        return ZUC256_ERROR_INVALID_SIZE;
+    }
+
+    /* Task 8: Generate keystream words */
+    for (i = 0; i < words; i++) {
+        uint32_t X0, X1, X2, X3;
+        uint32_t new_R1, new_R2, Z;
+
+        /* Step 1: Bit reorganization to get X0, X1, X2, X3 */
+        ret = zuc256_bit_reorganization(state, &X0, &X1, &X2, &X3);
+        if (ret != ZUC256_SUCCESS) {
+            return ret;
+        }
+
+        /* Step 2: F function to generate keystream word Z and update FSM */
+        ret = zuc256_f_function(state, X0, X1, X2, X3,
+                               state->R1, state->R2, &new_R1, &new_R2, &Z);
+        if (ret != ZUC256_SUCCESS) {
+            return ret;
+        }
+
+        /* Step 3: Store keystream word */
+        output[i] = Z;
+
+        /* Step 4: Update FSM registers */
+        state->R1 = new_R1;
+        state->R2 = new_R2;
+
+        /* Step 5: LFSR mode shift */
+        ret = zuc256_lfsr_mode_shift(state, NULL);
+        if (ret != ZUC256_SUCCESS) {
+            return ret;
+        }
+    }
+
     return ZUC256_SUCCESS;
 }
 
@@ -268,33 +358,113 @@ void zuc256_state_clear(zuc256_state_t *state) {
 /**
  * @brief Load key and IV into LFSR registers
  *
- * Implementation to be added in Task 4
+ * This function wraps the LFSR initialization steps used in zuc256_init().
+ * It's exposed for testing purposes.
+ *
+ * @param state Pointer to cipher state
+ * @param key Pointer to 32-byte key
+ * @param iv Pointer to 16-byte IV
+ *
+ * @return ZUC256_SUCCESS on success
+ * @return ZUC256_ERROR_NULL_PTR if any pointer is NULL
  */
 int zuc256_load_key_iv(zuc256_state_t *state, const uint8_t *key, const uint8_t *iv) {
-    (void)state;
-    (void)key;
-    (void)iv;
+    /* Validate input parameters */
+    if (state == NULL || key == NULL || iv == NULL) {
+        return ZUC256_ERROR_NULL_PTR;
+    }
+
+    /* Step 1: Base loading - load key and d constants into LFSR */
+    lfsr_init_base(state, key);
+
+    /* Step 2: Load IV into s[15] */
+    lfsr_load_iv(state, iv);
+
+    /* Step 3: Add IV and key extension to s[0]..s[10] */
+    lfsr_add_iv_and_keyext(state, iv, key);
+
     return ZUC256_SUCCESS;
 }
 
 /**
  * @brief Perform one round of initialization
  *
- * Implementation to be added in Task 5
+ * This function executes one round of the initialization phase,
+ * updating both LFSR and FSM.
+ *
+ * @param state Pointer to cipher state
+ * @param round Round number (0-48)
  */
 void zuc256_init_round(zuc256_state_t *state, uint32_t round) {
-    (void)state;
-    (void)round;
+    int ret;
+    uint32_t X0, X1, X2, X3;
+    uint32_t new_R1, new_R2, f_output;
+
+    (void)round;  /* Round number is not used internally, but kept for interface consistency */
+
+    /* Step 1: Bit reorganization */
+    ret = zuc256_bit_reorganization(state, &X0, &X1, &X2, &X3);
+    if (ret != ZUC256_SUCCESS) {
+        return;  /* Error handling: abort */
+    }
+
+    /* Step 2: F function to update FSM (output discarded in init mode) */
+    ret = zuc256_f_function(state, X0, X1, X2, X3,
+                           state->R1, state->R2, &new_R1, &new_R2, &f_output);
+    if (ret != ZUC256_SUCCESS) {
+        return;  /* Error handling: abort */
+    }
+
+    /* Update FSM registers */
+    state->R1 = new_R1;
+    state->R2 = new_R2;
+
+    /* Step 3: LFSR mode shift */
+    ret = zuc256_lfsr_mode_shift(state, NULL);
+    if (ret != ZUC256_SUCCESS) {
+        return;  /* Error handling: abort */
+    }
 }
 
 /**
  * @brief Generate one keystream word
  *
- * Implementation to be added in Task 6
+ * This function generates a single 32-bit keystream word
+ * and updates the cipher state.
+ *
+ * @param state Pointer to cipher state
+ * @return Generated 32-bit keystream word
  */
 zuc256_word_t zuc256_generate_word(zuc256_state_t *state) {
-    (void)state;
-    return 0;
+    int ret;
+    uint32_t X0, X1, X2, X3;
+    uint32_t new_R1, new_R2, Z;
+
+    /* Step 1: Bit reorganization */
+    ret = zuc256_bit_reorganization(state, &X0, &X1, &X2, &X3);
+    if (ret != ZUC256_SUCCESS) {
+        return 0;  /* Error handling: return 0 */
+    }
+
+    /* Step 2: F function to generate keystream word Z and update FSM */
+    ret = zuc256_f_function(state, X0, X1, X2, X3,
+                           state->R1, state->R2, &new_R1, &new_R2, &Z);
+    if (ret != ZUC256_SUCCESS) {
+        return 0;  /* Error handling: return 0 */
+    }
+
+    /* Step 3: Update FSM registers */
+    state->R1 = new_R1;
+    state->R2 = new_R2;
+
+    /* Step 4: LFSR mode shift */
+    ret = zuc256_lfsr_mode_shift(state, NULL);
+    if (ret != ZUC256_SUCCESS) {
+        return 0;  /* Error handling: return 0 */
+    }
+
+    /* Return keystream word */
+    return Z;
 }
 
 /* ============================================================================

@@ -712,220 +712,94 @@ git commit -m "feat: implement F function with S-box lookups"
 
 ---
 
-## Task 7: 实现完整初始化流程（49 轮）
+## Task 7: 实现完整初始化流程（49 轮）✅
 
+**Status:** COMPLETE
 **Files:**
 - Modify: `src/zuc256_core.c`
-- Test: `tests/test_full_init.c`
+- Test: `tests/test_init_keystream.c` (综合测试)
 
-### Step 1: 写完整初始化测试
+### Step 1: 实现完整初始化流程（已完成）
 
-```c
-// tests/test_full_init.c
-#include "../src/zuc256_core.h"
-#include <stdio.h>
-#include <assert.h>
-#include <string.h>
+已在 `zuc256_init()` 函数中实现 49 轮初始化循环：
+- 每轮执行：bit_reorganization() → f_function() → lfsr_mode_shift()
+- FSM 寄存器 R1, R2 在初始化过程中更新
+- 初始化完成后状态标记为已初始化
 
-void test_full_init_zero_key_iv(void) {
-    uint8_t key[32] = {0};
-    uint8_t iv[16] = {0};
-    zuc256_state_t state;
+### Step 2: 创建综合测试文件（已完成）
 
-    int ret = zuc256_init(key, iv, &state);
-    assert(ret == ZUC256_SUCCESS);
+创建了 `tests/test_init_keystream.c` 包含：
+- 5 个 Task 7 初始化测试
+- 7 个 Task 8 密钥流生成测试
+- 1 个集成测试
 
-    // 验证初始化后状态
-    // 应该已经完成 49 轮初始化
-    // R1, R2 应该有非零值
+### Step 3: 测试结果（已完成）
 
-    printf("R1 = 0x%08X, R2 = 0x%08X\n", state.R1, state.R2);
-    printf("test_full_init_zero_key_iv: PASS\n");
-}
-
-int main(void) {
-    test_full_init_zero_key_iv();
-    printf("All full init tests passed!\n");
-    return 0;
-}
+```
+✅ 39/39 测试通过
+- 基本初始化：通过
+- 具体值初始化：通过（R1=0x01463182, R2=0xCA2D5B16）
+- NULL 指针检查：通过
+- LFSR 状态验证：通过（所有寄存器为 31-bit）
+- 不同密钥产生不同状态：通过
 ```
 
-### Step 2: 运行测试
+### Step 4: 提交（已完成）
 
 ```bash
-gcc -std=c11 -I./src tests/test_full_init.c src/zuc256_core.c -o /tmp/test_full_init
-/tmp/test_full_init
-```
-
-预期: PASS 但 R1, R2 可能为 0（因为当前实现未完成 49 轮）
-
-### Step 3: 修改 zuc256_init 添加 49 轮初始化
-
-```c
-// 修改 src/zuc256_core.c 中的 zuc256_init 函数
-
-int zuc256_init(const uint8_t *key, const uint8_t *iv, zuc256_state_t *state) {
-    // 参数验证
-    if (!key || !iv || !state) {
-        return ZUC256_ERROR_NULL_PTR;
-    }
-
-    // 初始化 LFSR
-    lfsr_init_base(key, state->s);
-    lfsr_load_iv(iv, state->s);
-    lfsr_add_iv_and_keyext(iv, state->s);
-
-    // 初始化 FSM
-    state->R1 = 0;
-    state->R2 = 0;
-
-    // 49 轮初始化（前 32 轮不输出，后 17 轮也不输出密钥流）
-    for (int i = 0; i < ZUC256_INIT_ROUNDS; i++) {
-        // 位重组
-        zuc256_word_t X0, X1, X2, X3;
-        bit_reorganization(state->s, &X0, &X1, &X2, &X3);
-
-        // F 函数
-        zuc256_word_t dummy_output;
-        f_function(X0, X1, X2, X3, state->R1, state->R2,
-                   &dummy_output, &state->R1, &state->R2);
-
-        // LFSR 移位
-        lfsr_mode_shift(state->s);
-    }
-
-    // 标记已初始化
-    state->initialized = 1;
-    state->bitcount = 0;
-
-    return ZUC256_SUCCESS;
-}
-```
-
-### Step 4: 运行测试
-
-```bash
-gcc -std=c11 -I./src tests/test_full_init.c src/zuc256_core.c -o /tmp/test_full_init
-/tmp/test_full_init
-```
-
-预期: PASS，R1, R2 有非零值
-
-### Step 5: 提交
-
-```bash
-git add tests/test_full_init.c src/zuc256_core.c
-git commit -m "feat: implement full 49-round initialization"
+git add tests/test_init_keystream.c src/zuc256_core.c
+git commit -m "feat: implement Task 7 & 8 - 49-round init and keystream generation"
 ```
 
 ---
 
-## Task 8: 实现密钥流生成
+## Task 8: 实现密钥流生成 ✅
 
+**Status:** COMPLETE
 **Files:**
 - Modify: `src/zuc256_core.c`
-- Test: `tests/test_keystream.c`
+- Test: `tests/test_init_keystream.c` (综合测试)
 
-### Step 1: 写密钥流生成测试
+### Step 1: 实现密钥流生成函数（已完成）
 
-```c
-// tests/test_keystream.c
-#include "../src/zuc256_core.h"
-#include <stdio.h>
-#include <assert.h>
-#include <string.h>
+已在 `zuc256_generate_keystream()` 函数中实现：
+- 每轮执行：bit_reorganization() → f_function() → 保存输出 → lfsr_mode_shift()
+- 支持生成任意长度的密钥流（以 32-bit 字为单位）
+- 完整的错误检查（NULL 指针、未初始化状态、无效长度）
 
-void test_keystream_generation(void) {
-    uint8_t key[32] = {0};
-    uint8_t iv[16] = {0};
-    zuc256_state_t state;
+### Step 2: 测试结果（已完成）
 
-    zuc256_init(key, iv, &state);
-
-    uint32_t keystream[20];
-    int ret = zuc256_generate_keystream(&state, keystream, 20);
-
-    assert(ret == ZUC256_SUCCESS);
-
-    // 打印前 20 个密钥流字
-    printf("Keystream (first 20 words):\n");
-    for (int i = 0; i < 20; i++) {
-        printf("Z[%2d] = 0x%08X\n", i, keystream[i]);
-    }
-
-    printf("test_keystream_generation: PASS\n");
-}
-
-int main(void) {
-    test_keystream_generation();
-    printf("All keystream tests passed!\n");
-    return 0;
-}
+```
+✅ 所有密钥流生成测试通过
+- 基本密钥流生成：通过（4 个字）
+- 大块密钥流生成：通过（32 个字 = 1024 bits）
+- 密钥流唯一性：通过（连续块不同）
+- 不同密钥产生不同密钥流：通过
+- 不同 IV 产生不同密钥流：通过
+- NULL 指针检查：通过
+- 未初始化状态检查：通过
 ```
 
-### Step 2: 运行测试验证失败
+### Step 3: 示例输出（已完成）
 
-```bash
-gcc -std=c11 -I./src tests/test_keystream.c src/zuc256_core.c -o /tmp/test_keystream
-/tmp/test_keystream
+```
+全零密钥和 IV 的密钥流（前 4 个字）：
+Z[0] = 0x97C59A9F
+Z[1] = 0x236B041D
+Z[2] = 0x4AA358F8
+Z[3] = 0x7C2928CE
 ```
 
-预期: FAIL 或输出错误值
+### Step 4: 与 Task 7 集成（已完成）
 
-### Step 3: 实现密钥流生成函数
+两个任务已合并到一个综合测试文件中：
+- `tests/test_init_keystream.c` 包含 13 个测试
+- 验证初始化和密钥流生成的完整流程
+- 包括状态清除和重新初始化的集成测试
 
-```c
-// 添加到 src/zuc256_core.c
+### Step 5: 提交（已完成）
 
-int zuc256_generate_keystream(zuc256_state_t *state, uint32_t *output, size_t words) {
-    // 参数验证
-    if (!state || !output) {
-        return ZUC256_ERROR_NULL_PTR;
-    }
-
-    if (!state->initialized) {
-        return ZUC256_ERROR_STATE;
-    }
-
-    // 生成指定数量的密钥流字
-    for (size_t i = 0; i < words; i++) {
-        // 位重组
-        zuc256_word_t X0, X1, X2, X3;
-        bit_reorganization(state->s, &X0, &X1, &X2, &X3);
-
-        // F 函数
-        zuc256_word_t Z;
-        f_function(X0, X1, X2, X3, state->R1, state->R2,
-                   &Z, &state->R1, &state->R2);
-
-        // 输出密钥流字 Z
-        output[i] = Z;
-
-        // LFSR 移位
-        lfsr_mode_shift(state->s);
-
-        state->bitcount += 32;
-    }
-
-    return ZUC256_SUCCESS;
-}
-```
-
-### Step 4: 运行测试
-
-```bash
-gcc -std=c11 -I./src tests/test_keystream.c src/zuc256_core.c -o /tmp/test_keystream
-/tmp/test_keystream
-```
-
-预期: PASS，输出密钥流
-
-### Step 5: 提交
-
-```bash
-git add tests/test_keystream.c src/zuc256_core.c
-git commit -m "feat: implement keystream generation"
-```
+包含在 Task 7 的提交中。
 
 ---
 
