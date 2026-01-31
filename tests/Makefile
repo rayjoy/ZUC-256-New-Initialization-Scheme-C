@@ -1,0 +1,79 @@
+# Makefile for ZUC-256 tests
+# ZUC-256 测试的 Makefile
+#
+# This Makefile compiles and runs all ZUC-256 test programs.
+# 此 Makefile 编译和运行所有 ZUC-256 测试程序。
+#
+# Usage / 用法:
+#   make          - Build all tests / 编译所有测试
+#   make test     - Build and run all tests / 编译并运行所有测试
+#   make test_X   - Build specific test / 编译特定测试
+#   make clean    - Remove build artifacts / 删除构建产物
+
+# Compiler and flags / 编译器和标志
+CC = gcc
+CFLAGS = -std=c11 -Wall -Wextra -I../src
+LDFLAGS =
+
+# Test executables / 测试可执行文件
+# All test programs to build / 要构建的所有测试程序
+TESTS = test_compile test_lfsr test_bru test_f_function test_lfsr_mode test_init_keystream test_stream
+
+# Source files for stream test / 流测试的源文件
+STREAM_SOURCES = test_stream.c ../src/zuc256_stream.c ../src/zuc256_core.c
+
+# Source files for core tests / 核心测试的源文件
+CORE_SOURCES = ../src/zuc256_core.c
+
+# Phony targets (not actual files) / 伪目标（不是实际文件）
+.PHONY: all clean test $(TESTS)
+
+# Default target: build all tests / 默认目标：构建所有测试
+all: $(TESTS)
+
+# Test target: build and run all tests / 测试目标：编译并运行所有测试
+test: $(TESTS)
+	@echo "Running all tests..."
+	@echo "运行所有测试..."
+	@echo ""
+	@for test in $(TESTS); do \
+		echo "Running $$test..."; \
+		./$$test || exit 1; \
+	done
+	@echo ""
+	@echo "All tests passed!"
+	@echo "所有测试通过！"
+
+# Pattern rule for building test programs / 构建测试程序的模式规则
+test_compile: test_compile.c
+	$(CC) $(CFLAGS) -o $@ $<
+
+test_lfsr: test_lfsr.c $(CORE_SOURCES)
+	$(CC) $(CFLAGS) -o $@ $^
+
+test_bru: test_bru.c $(CORE_SOURCES)
+	$(CC) $(CFLAGS) -o $@ $^
+
+test_f_function: test_f_function.c $(CORE_SOURCES)
+	$(CC) $(CFLAGS) -o $@ $^
+
+test_lfsr_mode: test_lfsr_mode.c $(CORE_SOURCES)
+	$(CC) $(CFLAGS) -o $@ $^
+
+test_init_keystream: test_init_keystream.c $(CORE_SOURCES)
+	$(CC) $(CFLAGS) -o $@ $^
+
+# Stream test requires stream implementation / 流测试需要流实现
+test_stream: $(STREAM_SOURCES)
+	$(CC) $(CFLAGS) -o $@ $(STREAM_SOURCES)
+
+# Clean build artifacts / 清理构建产物
+clean:
+	rm -f $(TESTS) *.o
+	@echo "Cleaned build artifacts"
+	@echo "已清理构建产物"
+
+# Individual test targets for convenience / 便于使用的单独测试目标
+.PHONY: test_stream_only
+test_stream_only: test_stream
+	./test_stream
