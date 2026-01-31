@@ -21,11 +21,15 @@
   - 读取 ZUC-256 PDF 文档，提取算法规格
   - **重要调整**: 确认 IV 长度从标准 184-bit 调整为 128-bit（应用场景需求）
   - 讨论了 3 种 IV 调整方案（截断式/扩展式/重映射式）
+  - **✅ 确认方案 B（扩展式）**: 128-bit IV + 56-bit Key 扩展
+  - 提取算法常量：d0-d15, S0/S1, L1/L2, 初始化轮数
+  - 创建 docs/algorithm-constants.md 记录所有常量
   - 启动 writing-plans skill，准备制定详细实现计划
 - Files created/modified:
-  - task_plan.md (created, updated)
-  - findings.md (created, updated)
-  - progress.md (created, updated)
+  - task_plan.md (created, updated multiple times)
+  - findings.md (created, updated multiple times)
+  - progress.md (created, updated multiple times)
+  - docs/algorithm-constants.md (created with extracted constants)
   - .git/ (initialized)
 
 ### Phase 2: Core Implementation
@@ -85,11 +89,11 @@
 <!-- If you can answer these, context is solid -->
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 1: Requirements & Design Confirmation |
+| Where am I? | Phase 1: Requirements & Design Confirmation（接近完成） |
 | Where am I going? | Phase 2-7: 实现核心、流接口、MAC、分组模式、测试、交付 |
 | What's the goal? | 实现完整的 ZUC-256 C 语言版本，通过测试向量验证，达到工业级质量 |
-| What have I learned? | 见 findings.md - 需求、技术决策、待提取的算法细节 |
-| What have I done? | 见上面 Phase 1 日志 - 创建了规划文件，确认了关键技术决策 |
+| What have I learned? | 见 findings.md - 需求、技术决策、已提取的算法常量 |
+| What have I done? | 见上面 Phase 1 日志 - 创建了规划文件，确认了关键技术决策，提取了算法常量 |
 
 ---
 *Update after completing each phase or encountering errors*
