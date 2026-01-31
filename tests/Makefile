@@ -17,7 +17,7 @@ LDFLAGS =
 
 # Test executables / 测试可执行文件
 # All test programs to build / 要构建的所有测试程序
-TESTS = test_compile test_lfsr test_bru test_f_function test_lfsr_mode test_init_keystream test_stream test_mac test_modes test_vectors_verify
+TESTS = test_compile test_lfsr test_bru test_f_function test_lfsr_mode test_init_keystream test_stream test_mac test_modes test_vectors_verify test_performance test_mac_vectors
 
 # Source files for stream test / 流测试的源文件
 STREAM_SOURCES = test_stream.c ../src/zuc256_stream.c ../src/zuc256_core.c
@@ -31,8 +31,8 @@ MODES_SOURCES = test_modes.c ../src/zuc256_modes.c ../src/zuc256_core.c
 # Source files for core tests / 核心测试的源文件
 CORE_SOURCES = ../src/zuc256_core.c
 
-# Phony targets (not actual files) / 伪目标（不是实际文件）
-.PHONY: all clean test $(TESTS)
+# Source files for generate_vectors / 生成测试向量的源文件
+GENVEC_SOURCES = generate_vectors.c ../src/zuc256_core.c ../src/zuc256_mac.c
 
 # Default target: build all tests / 默认目标：构建所有测试
 all: $(TESTS)
@@ -49,6 +49,10 @@ test: $(TESTS)
 	@echo ""
 	@echo "All tests passed!"
 	@echo "所有测试通过！"
+
+# Generate vectors test / 生成测试向量
+generate_vectors: $(GENVEC_SOURCES)
+	$(CC) $(CFLAGS) -o $@ $(GENVEC_SOURCES)
 
 # Pattern rule for building test programs / 构建测试程序的模式规则
 test_compile: test_compile.c
@@ -84,6 +88,16 @@ test_modes: $(MODES_SOURCES)
 # Vectors verification test requires only core / 向量验证测试只需要核心实现
 test_vectors_verify: test_vectors_verify.c $(CORE_SOURCES)
 	$(CC) $(CFLAGS) -o $@ $^
+
+# Performance test requires all modules / 性能测试需要所有模块
+PERF_SOURCES = test_performance.c ../src/zuc256_stream.c ../src/zuc256_mac.c ../src/zuc256_modes.c ../src/zuc256_core.c
+test_performance: $(PERF_SOURCES)
+	$(CC) $(CFLAGS) -o $@ $(PERF_SOURCES)
+
+# MAC vectors test requires MAC module / MAC 向量测试需要 MAC 模块
+MACVEC_SOURCES = test_mac_vectors.c ../src/zuc256_mac.c ../src/zuc256_core.c
+test_mac_vectors: $(MACVEC_SOURCES)
+	$(CC) $(CFLAGS) -o $@ $(MACVEC_SOURCES)
 
 # Clean build artifacts / 清理构建产物
 clean:

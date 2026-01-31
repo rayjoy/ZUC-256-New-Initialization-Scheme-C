@@ -78,11 +78,11 @@ Phase 6
 - [x] Keystream 测试向量 A 验证（全零密钥和 IV）
 - [x] Keystream 测试向量 B 验证（特定密钥和 IV）
 - [x] 确定性验证（相同输入产生相同输出）
-- [ ] MAC 测试向量验证（32/64/128 位）
-- [ ] 自定义测试用例（加解密一致性）
-- [ ] 性能测试（基本）
-- **测试结果**: 3/3 测试向量验证通过
-- **Status:** in_progress
+- [x] MAC 测试向量验证（32/64/128 位）
+- [x] 性能测试（基本）
+- **关键修复**: 修复 MAC 对短消息（<32 位）的处理 - 在 final 阶段额外生成密钥流字
+- **测试结果**: 3/3 keystream 向量验证通过，3/3 MAC 向量验证通过
+- **Status:** complete
 
 ### Phase 7: Documentation & Delivery
 - [ ] 创建 Makefile

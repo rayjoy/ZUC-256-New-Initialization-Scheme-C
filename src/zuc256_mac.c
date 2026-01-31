@@ -403,8 +403,39 @@ int zuc256_mac_final(zuc256_mac_state_t *state,
     }
 
     /*
-     * Step 3: Process remaining bits in buffer
-     * 步骤 3：处理缓冲区中的剩余比特
+     * Step 3: Calculate number of keystream words needed
+     * 步骤 3：计算需要的密钥流字数量
+     *
+     * 标签长度与密钥流字数量对应关系 / Tag Length vs Keystream Words:
+     * - 32 位标签 → 1 个字 / 32-bit tag → 1 word
+     * - 64 位标签 → 2 个字 / 64-bit tag → 2 words
+     * - 128 位标签 → 4 个字 / 128-bit tag → 4 words
+     */
+    size_t tag_bytes = tag_bits / 8;
+    size_t num_words = tag_bytes / 4;
+
+    /*
+     * Step 4: Ensure enough keystream words for tag
+     * 步骤 4：确保有足够的密钥流字用于标签
+     *
+     * 密钥流字生成说明 / Keystream Generation Note:
+     * - 如果消息太短，需要额外生成密钥流字 / If message too short, generate extra keystream
+     * - 这些额外的密钥流字不处理消息 / Extra keystream words don't process message
+     * - 只是为了填充标签到指定长度 / Only to fill tag to required length
+     *
+     * 重要：必须在清空缓冲区之前生成！/ IMPORTANT: Generate BEFORE clearing buffer!
+     */
+    while (state->keystream_count < num_words) {
+        uint32_t keystream_word;
+        zuc256_generate_keystream(&state->zuc_state, &keystream_word, 1);
+        size_t index = state->keystream_count % 4;
+        state->keystream_words[index] = keystream_word;
+        state->keystream_count++;
+    }
+
+    /*
+     * Step 5: Process remaining bits in buffer
+     * 步骤 5：处理缓冲区中的剩余比特
      *
      * 剩余比特说明 / Remaining Bits Note:
      * - 如果 buffer_bits > 0 且 < 32 / If buffer_bits > 0 and < 32
@@ -416,38 +447,13 @@ int zuc256_mac_final(zuc256_mac_state_t *state,
     }
 
     /*
-     * Step 4: Calculate number of keystream words needed
-     * 步骤 4：计算需要的密钥流字数量
-     *
-     * 标签长度与密钥流字数量对应关系 / Tag Length vs Keystream Words:
-     * - 32 位标签 → 1 个字 / 32-bit tag → 1 word
-     * - 64 位标签 → 2 个字 / 64-bit tag → 2 words
-     * - 128 位标签 → 4 个字 / 128-bit tag → 4 words
-     */
-    size_t tag_bytes = tag_bits / 8;
-    size_t num_words = tag_bytes / 4;
-
-    /*
-     * Step 5: Extract keystream words and convert to tag
-     * 步骤 5：提取密钥流字并转换为标签
+     * Step 6: Extract keystream words and convert to tag
+     * 步骤 6：提取密钥流字并转换为标签
      *
      * 提取说明 / Extraction Note:
      * - 从 keystream_words[] 中提取最后 N 个字 / Extract last N words from keystream_words[]
      * - 使用循环缓冲区索引 / Use circular buffer indexing
-     * - 如果没有足够的密钥流字，返回错误 / If not enough keystream words, return error
-     *
-     * 示例 / Example:
-     * - 假设 keystream_count = 3，需要 128 位标签（4 个字）
-     * - 没有足够的密钥流字，返回错误 / Not enough keystream words, return error
      */
-    if (state->keystream_count < num_words) {
-        /*
-         * 消息太短，无法生成指定长度的标签
-         * Message too short to generate tag of specified length
-         */
-        state->initialized = 0;
-        return ZUC256_ERROR_INVALID_SIZE;
-    }
 
     /*
      * 提取密钥流字到标签缓冲区 / Extract keystream words to tag buffer
