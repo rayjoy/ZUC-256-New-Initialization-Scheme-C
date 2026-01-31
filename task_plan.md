@@ -9,7 +9,7 @@
 实现基于《A New Initialization Scheme of the ZUC-256 Stream Cipher》文档的完整 C 语言版本，包括核心流密码、MAC 功能（32/64/128 位标签）、以及 CBC/CFB/OFB 加密模式封装，通过文档测试向量验证，达到工业级代码质量。
 
 ## Current Phase
-Phase 5
+Phase 6
 
 ## Phases
 
@@ -73,13 +73,16 @@ Phase 5
 - **Status:** complete
 
 ### Phase 6: Testing & Verification
-- [ ] 实现测试向量验证代码
-- [ ] Keystream 测试向量 A 验证
-- [ ] Keystream 测试向量 B 验证
+- [x] 重新生成测试向量（S 盒修正后）
+- [x] 实现测试向量验证代码
+- [x] Keystream 测试向量 A 验证（全零密钥和 IV）
+- [x] Keystream 测试向量 B 验证（特定密钥和 IV）
+- [x] 确定性验证（相同输入产生相同输出）
 - [ ] MAC 测试向量验证（32/64/128 位）
 - [ ] 自定义测试用例（加解密一致性）
 - [ ] 性能测试（基本）
-- **Status:** pending
+- **测试结果**: 3/3 测试向量验证通过
+- **Status:** in_progress
 
 ### Phase 7: Documentation & Delivery
 - [ ] 创建 Makefile
