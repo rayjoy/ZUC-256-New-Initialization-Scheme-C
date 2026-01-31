@@ -108,6 +108,8 @@
 | **Phase 3 - 字节序**: 主机字节序（Decision A） | 针对 x86_64 平台，跨平台一致性待考虑 |
 | **Phase 3 - 构建系统**: Makefile | 统一构建系统，便于自动化测试和 CI/CD |
 | **Phase 3 - Git 策略**: 分步提交 | 细粒度版本控制，便于审查和回滚 |
+| **Git 提交语言**: 中文 | 所有 Git 提交信息使用中文，便于中文用户理解项目历史 |
+| **Phase 3 - Git 策略**: 分步提交 | 细粒度版本控制，便于审查和回滚 |
 
 ## Issues Encountered
 <!-- Errors and how they were resolved -->
