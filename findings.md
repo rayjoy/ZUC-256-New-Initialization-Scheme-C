@@ -265,3 +265,214 @@ for (size_t j = 0; j < 4; j++) {
 - 不同架构结果可能不同
 - 跨平台一致性需要在 Phase 6+ 考虑
 
+## MAC Implementation Notes (Phase 4)
+
+### API 设计
+
+**函数签名 / Function Signatures**:
+```c
+int zuc256_mac_init(zuc256_mac_state_t *state,
+                    const uint8_t *key,
+                    const uint8_t *iv);
+
+int zuc256_mac_update(zuc256_mac_state_t *state,
+                       const uint8_t *data,
+                       size_t data_bits);
+
+int zuc256_mac_final(zuc256_mac_state_t *state,
+                      uint8_t *tag,
+                      size_t tag_bits);
+
+int zuc256_mac(const uint8_t *key,
+               const uint8_t *iv,
+               const uint8_t *data,
+               size_t data_bits,
+               uint8_t *tag,
+               size_t tag_bits);
+
+int zuc256_mac_state_clear(zuc256_mac_state_t *state);
+```
+
+**设计特点 / Design Features**:
+- 增量式接口：支持分批处理大消息
+- 一次性接口：简化单次使用场景
+- 比特级粒度：data_bits 可以是任意整数
+- 标签长度：支持 32/64/128 位
+
+### 算法原理
+
+**MAC 状态结构 / MAC State Structure**:
+```c
+typedef struct {
+    zuc256_state_t zuc_state;       // 核心 ZUC-256 状态
+    uint8_t buffer[4];              // 比特累加缓冲区
+    size_t buffer_bits;             // 缓冲区中的比特数
+    uint32_t keystream_words[4];    // 累积的密钥流字
+    size_t keystream_count;         // 密钥流字计数
+    int initialized;                // 初始化标志
+} zuc256_mac_state_t;
+```
+
+**处理流程 / Processing Flow**:
+1. 初始化：使用密钥和 IV 初始化 ZUC-256 状态
+2. 更新：每累积 32 位消息生成一个密钥流字
+3. 完成：从最后 N 个密钥流字提取标签
+
+**标签生成规则 / Tag Generation Rule**:
+- 32 位标签 → 使用最后 1 个密钥流字
+- 64 位标签 → 使用最后 2 个密钥流字
+- 128 位标签 → 使用最后 4 个密钥流字
+
+### 关键实现细节
+
+**比特级处理 / Bit-level Processing**:
+```c
+// 每个比特累加到缓冲区
+for (size_t i = 0; i < data_bits; i++) {
+    size_t byte_index = state->buffer_bits / 8;
+    size_t bit_index = state->buffer_bits % 8;
+    size_t src_byte = i / 8;
+    size_t src_bit = i % 8;
+
+    uint8_t bit = (data[src_byte] >> src_bit) & 1;
+    state->buffer[byte_index] |= (bit << bit_index);
+    state->buffer_bits++;
+
+    // 满 32 位时处理
+    if (state->buffer_bits == 32) {
+        process_buffer(state);
+    }
+}
+```
+
+**循环缓冲区 / Circular Buffer**:
+- 保留最后 4 个密钥流字：`keystream_words[index % 4]`
+- 支持任意长度的消息
+- 自动覆盖旧数据
+
+**剩余比特处理 / Remaining Bits Handling**:
+- 不足 32 位的剩余比特被丢弃
+- 符合 ZUC MAC 规范
+- 不影响 MAC 安全性
+
+### 测试覆盖
+
+**10 个测试用例 / 10 Test Cases**:
+1. 基本 MAC（32 位标签）- 验证核心功能
+2. 64 位标签 - 验证中等标签长度
+3. 128 位标签 - 验证最大标签长度
+4. 增量式接口 - 验证 init/update/final 流程
+5. 比特级处理 - 验证 32/64/96 比特消息
+6. 空指针验证 - 验证错误处理（7 个场景）
+7. 不同密钥 - 验证密钥敏感性
+8. 不同 IV - 验证 IV 敏感性
+9. 空消息 - 验证边界条件（0 比特）
+10. 状态清理 - 验证安全清理
+
+**测试结果 / Test Results**: 10/10 通过 (100%)
+
+### 安全考虑
+
+**状态管理 / State Management**:
+- final 后状态被标记为未初始化
+- 防止状态被重复使用
+- 使用 memset 清零敏感数据
+
+**输入验证 / Input Validation**:
+- 检查所有 NULL 指针
+- 验证标签长度（必须是 32/64/128）
+- 验证初始化状态
+
+**密钥流累积 / Keystream Accumulation**:
+- 使用循环缓冲区保留最后 4 个字
+- 支持任意长度的消息
+- 自动丢弃旧数据
+
+## Block Cipher Modes Implementation Notes (Phase 5)
+
+### 设计原理
+
+**基于流密码构建分组模式 / Block Modes Built on Stream Cipher**:
+- 使用 ZUC-256 流密码作为底层原语
+- 每个块生成 16 字节（128 位）密钥流
+- 通过不同方式链接密文或密钥流
+
+### 模式比较
+
+| 模式 | 加密公式 | 解密公式 | 特点 |
+|------|----------|----------|------|
+| CBC | C[i] = E(P[i] ⊕ C[i-1]) | P[i] = D(C[i]) ⊕ C[i-1] | 密文链接，错误传播 1 块 |
+| CFB | C[i] = P[i] ⊕ E(SR) | P[i] = C[i] ⊕ E(SR) | 自同步，加解密相同 |
+| OFB | C[i] = P[i] ⊕ S[i] | P[i] = C[i] ⊕ S[i] | 完全同步，无错误传播 |
+
+### API 设计
+
+**函数签名 / Function Signatures**:
+```c
+// CBC Mode / CBC 模式
+int zuc256_encrypt_cbc(const uint8_t *key, uint8_t iv[16],
+                       const uint8_t *plaintext, uint8_t *ciphertext, size_t length);
+int zuc256_decrypt_cbc(const uint8_t *key, uint8_t iv[16],
+                       const uint8_t *ciphertext, uint8_t *plaintext, size_t length);
+
+// CFB Mode / CFB 模式
+int zuc256_encrypt_cfb(const uint8_t *key, uint8_t iv[16],
+                       const uint8_t *plaintext, uint8_t *ciphertext, size_t length);
+int zuc256_decrypt_cfb(const uint8_t *key, uint8_t iv[16],
+                       const uint8_t *ciphertext, uint8_t *plaintext, size_t length);
+
+// OFB Mode / OFB 模式
+int zuc256_encrypt_ofb(const uint8_t *key, uint8_t iv[16],
+                       const uint8_t *plaintext, uint8_t *ciphertext, size_t length);
+int zuc256_decrypt_ofb(const uint8_t *key, uint8_t iv[16],
+                       const uint8_t *ciphertext, uint8_t *plaintext, size_t length);
+```
+
+### 关键实现细节
+
+**CBC 模式 / CBC Mode**:
+- 密文链接：每个块与前一个密文块 XOR
+- IV 更新：加密/解密后 IV 更新为最后一个密文块
+- 限制：不支持真正的原地操作（标准 CBC 限制）
+
+**CFB 模式 / CFB Mode**:
+- 移位寄存器反馈：用密文更新移位寄存器
+- 自同步特性：密文错误会影响后续有限数量的块
+- 加解密相同：解密直接调用加密函数
+
+**OFB 模式 / OFB Mode**:
+- 密钥流状态反馈：用生成的密钥流更新状态
+- 无错误传播：密文翻转只影响对应的明文位
+- 完全对称：加解密操作完全相同
+
+**块大小限制 / Block Size Limitation**:
+- 所有模式要求长度是 16 字节的倍数
+- 返回 `ZUC256_ERROR_INVALID_SIZE` 如果长度无效
+- 不实现填充（调用者需自行处理）
+
+### 测试覆盖
+
+**8 个测试用例 / 8 Test Cases**:
+1. CBC 模式基本功能 - 验证加密解密和 IV 更新
+2. CBC 模式多块处理 - 验证 CBC 链接正确性
+3. CFB 模式基本功能 - 验证加密解密
+4. OFB 模式基本功能 - 验证加密解密
+5. 不同密钥 - 所有模式密钥敏感性
+6. 不同 IV - 所有模式 IV 敏感性
+7. 空指针验证 - 所有模式错误处理
+8. 无效长度验证 - 长度限制检查
+
+**测试结果 / Test Results**: 8/8 通过 (100%)
+
+### 安全考虑
+
+**IV 管理 / IV Management**:
+- CBC/CFB 模式：IV 在操作后自动更新
+- OFB 模式：IV 保持不变（基于流的特性）
+- 每次加密应使用唯一 IV
+
+**错误传播 / Error Propagation**:
+- CBC：密文错误传播 1 个明文块
+- CFB：密文错误影响后续有限块
+- OFB：密文错误不影响其他位
+

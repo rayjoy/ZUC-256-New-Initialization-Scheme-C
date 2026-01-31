@@ -17,10 +17,16 @@ LDFLAGS =
 
 # Test executables / 测试可执行文件
 # All test programs to build / 要构建的所有测试程序
-TESTS = test_compile test_lfsr test_bru test_f_function test_lfsr_mode test_init_keystream test_stream
+TESTS = test_compile test_lfsr test_bru test_f_function test_lfsr_mode test_init_keystream test_stream test_mac test_modes
 
 # Source files for stream test / 流测试的源文件
 STREAM_SOURCES = test_stream.c ../src/zuc256_stream.c ../src/zuc256_core.c
+
+# Source files for MAC test / MAC 测试的源文件
+MAC_SOURCES = test_mac.c ../src/zuc256_mac.c ../src/zuc256_core.c
+
+# Source files for modes test / 分组模式测试的源文件
+MODES_SOURCES = test_modes.c ../src/zuc256_modes.c ../src/zuc256_core.c
 
 # Source files for core tests / 核心测试的源文件
 CORE_SOURCES = ../src/zuc256_core.c
@@ -66,6 +72,14 @@ test_init_keystream: test_init_keystream.c $(CORE_SOURCES)
 # Stream test requires stream implementation / 流测试需要流实现
 test_stream: $(STREAM_SOURCES)
 	$(CC) $(CFLAGS) -o $@ $(STREAM_SOURCES)
+
+# MAC test requires MAC implementation / MAC 测试需要 MAC 实现
+test_mac: $(MAC_SOURCES)
+	$(CC) $(CFLAGS) -o $@ $(MAC_SOURCES)
+
+# Modes test requires modes implementation / 分组模式测试需要分组模式实现
+test_modes: $(MODES_SOURCES)
+	$(CC) $(CFLAGS) -o $@ $(MODES_SOURCES)
 
 # Clean build artifacts / 清理构建产物
 clean:

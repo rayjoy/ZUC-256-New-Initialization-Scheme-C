@@ -9,7 +9,7 @@
 实现基于《A New Initialization Scheme of the ZUC-256 Stream Cipher》文档的完整 C 语言版本，包括核心流密码、MAC 功能（32/64/128 位标签）、以及 CBC/CFB/OFB 加密模式封装，通过文档测试向量验证，达到工业级代码质量。
 
 ## Current Phase
-Phase 3
+Phase 5
 
 ## Phases
 
@@ -47,20 +47,30 @@ Phase 3
 - **Status:** complete
 
 ### Phase 4: MAC Functionality
-- [ ] 实现 zuc256_mac.h/c
-- [ ] 实现增量式接口：init/update/final
-- [ ] 实现一次性接口：zuc256_mac()
-- [ ] 支持 32/64/128 位标签
-- [ ] 实现按比特处理的消息输入
-- **Status:** pending
+- [x] 实现 zuc256_mac.h（详细的接口声明和文档）
+- [x] 实现 zuc256_mac.c（详细注释，600+ 行）
+- [x] 实现增量式接口：zuc256_mac_init() / zuc256_mac_update() / zuc256_mac_final()
+- [x] 实现一次性接口：zuc256_mac()
+- [x] 支持 32/64/128 位标签
+- [x] 实现按比特处理的消息输入（bit-level accumulation）
+- [x] 创建测试文件 test_mac.c（10 个测试用例）
+- [x] 更新 Makefile 支持 MAC 测试
+- **关键决策**: 使用循环缓冲区保留最后 4 个密钥流字
+- **测试结果**: 10/10 测试通过
+- **Status:** complete
 
 ### Phase 5: Block Cipher Modes
-- [ ] 实现 zuc256_modes.h/c
-- [ ] 实现 CBC 模式（加密/解密）
-- [ ] 实现 CFB 模式（加密/解密）
-- [ ] 实现 OFB 模式（加密/解密）
-- [ ] 统一使用 16 字节分块
-- **Status:** pending
+- [x] 实现 zuc256_modes.h（详细的接口声明和文档）
+- [x] 实现 zuc256_modes.c（详细注释，500+ 行）
+- [x] 实现 CBC 模式（加密/解密，支持 IV 更新）
+- [x] 实现 CFB 模式（加密/解密，加解密相同操作）
+- [x] 实现 OFB 模式（加密/解密，完全对称）
+- [x] 统一使用 16 字节分块（128 位块大小）
+- [x] 创建测试文件 test_modes.c（8 个测试用例）
+- [x] 更新 Makefile 支持分组模式测试
+- **关键决策**: 基于 ZUC-256 流密码构建分组模式，每个块生成 16 字节密钥流
+- **测试结果**: 8/8 测试通过
+- **Status:** complete
 
 ### Phase 6: Testing & Verification
 - [ ] 实现测试向量验证代码
