@@ -17,10 +17,11 @@ Phase 1
 - [x] 理解用户需求和项目目标
 - [x] 确认关键技术决策（通过头脑风暴）
 - [x] 创建项目规划文件
-- [ ] 读取 ZUC-256 PDF 文档，提取算法细节
-- [ ] 确认测试向量和验证要求
-- [ ] 完成详细设计文档
-- **Status:** in_progress
+- [x] 读取 ZUC-256 PDF 文档，提取算法细节
+- [x] 确认测试向量和验证要求
+- [x] 完成详细设计文档
+- [x] 设计 128-bit IV 装载方案（保持标准算法结构）
+- **Status:** complete
 
 ### Phase 2: Core Implementation - zuc256_core
 - [ ] 实现 zuc256_common.h（常量、宏、错误码）

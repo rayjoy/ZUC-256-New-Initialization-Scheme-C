@@ -7,8 +7,9 @@
 ## Session: 2026-01-31
 
 ### Phase 1: Requirements & Design Confirmation
-- **Status:** in_progress
+- **Status:** complete
 - **Started:** 2026-01-31
+- **Completed:** 2026-01-31
 - Actions taken:
   - 启动 brainstorming skill，与用户讨论项目需求
   - 确认项目用途：工业/生产使用
@@ -25,6 +26,9 @@
   - 提取算法常量：d0-d15, S0/S1, L1/L2, 初始化轮数
   - 创建 docs/algorithm-constants.md 记录所有常量
   - 启动 writing-plans skill，准备制定详细实现计划
+  - **详细设计 128-bit IV 装载方案**：保持标准算法结构，只调整输入参数
+  - **提取测试向量**：MAC 测试向量（可直接使用），Keystream 测试向量（需调整）
+  - **确认测试策略**：先生成代码，然后自己生成 128-bit IV 版本测试向量
 - Files created/modified:
   - task_plan.md (created, updated multiple times)
   - findings.md (created, updated multiple times)
