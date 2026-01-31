@@ -128,4 +128,28 @@ void zuc256_init_round(zuc256_state_t *state, uint32_t round);
  */
 zuc256_word_t zuc256_generate_word(zuc256_state_t *state);
 
+/* ============================================================================
+ * Test Helper Functions
+ * ============================================================================ */
+
+/**
+ * @brief Test function for L1 transform
+ *
+ * Exposed for unit testing only. Do not use in production.
+ *
+ * @param X Input 32-bit value
+ * @return Transformed 32-bit value
+ */
+zuc256_word_t zuc256_test_l1(zuc256_word_t X);
+
+/**
+ * @brief Test function for L2 transform
+ *
+ * Exposed for unit testing only. Do not use in production.
+ *
+ * @param X Input 32-bit value
+ * @return Transformed 32-bit value
+ */
+zuc256_word_t zuc256_test_l2(zuc256_word_t X);
+
 #endif /* ZUC256_CORE_H */
