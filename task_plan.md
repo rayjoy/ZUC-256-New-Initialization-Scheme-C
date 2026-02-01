@@ -1,3 +1,30 @@
+# 任务计划
+
+**项目**：zuc256
+**创建日期**：2026-02-01
+
+## 目标
+恢复并持久化当前工作现场，创建并维护计划/发现/进度文件，以便后续跟踪与决策。
+
+## 阶段
+1. 恢复规划文件（`task_plan.md`、`findings.md`、`progress.md`） — 完成
+2. 汇总工作区状态并记录到 `findings.md` — 完成
+3. 等待用户确认以继续下一步（例如运行测试或修改代码） — 完成
+4. 将规划文件翻译为中文并保存 — 完成
+
+## 已创建/更新的文件
+- task_plan.md
+- findings.md
+- progress.md
+
+## 备注
+- 当前编辑器打开的文件： `tests/test_ecb_hex_conversion.c`
+- 仓库包含 `src/`, `tests/`, `docs/` 目录，以及位于 `tests/vectors/` 的测试向量。
+
+## 下一步（等待用户指示）
+- 运行测试套件（例如 `make test` 或 `make -C tests`）
+- 检查并修复 `tests/test_ecb_hex_conversion.c` 中的问题
+- 或按照您指定的其它操作继续
 # Task Plan: ZUC-256 Stream Cipher Implementation
 <!--
   WHAT: Complete C implementation of ZUC-256 stream cipher with MAC and block cipher modes

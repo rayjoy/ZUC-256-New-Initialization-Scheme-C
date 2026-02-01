@@ -1,3 +1,19 @@
+# 发现
+
+**日期**：2026-02-01
+
+## 工作区摘要
+- 顶层目录：`src/`、`tests/`、`docs/`，以及若干 Markdown 文件和测试向量。
+- `src/` 包含核心实现文件：`zuc256_core.c`、`zuc256_stream.c`、`zuc256_mac.c` 及相关头文件。
+- `tests/` 包含大量用于验证实现的测试程序与向量文件。
+
+## 观测
+- 存在测试向量文件：`tests/test_vectors_128bit_iv.txt` 和 `tests/vectors/new-sbox-128bit-iv.txt`。
+- 仓库根目录有 `sbox.txt` 与 `sbox.txt.lowercase.bak`，表明有关于 S-box 的修改历史。
+- 当前编辑器中打开的文件为：`tests/test_ecb_hex_conversion.c`。
+
+## 待确认的问题
+- 是否现在运行测试套件以验证当前实现，还是先对当前打开的测试文件做针对性修改？
 # Findings & Decisions - ZUC-256 Implementation
 <!--
   WHAT: Knowledge base for ZUC-256 implementation
