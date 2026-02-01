@@ -40,3 +40,29 @@ static const uint8_t S1[256] = {
     0x88,0xb1,0x98,0x7c,0xf3,0x3d,0x60,0x6c,0x7b,0xca,0xd3,0x1f,0x32,0x65,0x04,0x28,
     0x64,0xbe,0x85,0x9b,0x2f,0x59,0x8a,0xd7,0xb0,0x25,0xac,0xaf,0x12,0x03,0xe2,0xf2
 };
+
+/* 常量定义 */
+#define MOD_31_1  0x7FFFFFFFu  /* 2^31 - 1 */
+
+/* 循环左移宏 */
+#define ROTL32(x, n)  (((x) << (n)) | ((x) >> (32 - (n))))
+
+/* 模 2^31-1 加法 */
+static uint32_t mod_add_2p31m1(uint32_t a, uint32_t b)
+{
+    uint64_t sum = (uint64_t)a + b;
+    if (sum >= MOD_31_1)
+        sum -= MOD_31_1;
+    return (uint32_t)sum;
+}
+
+/* 64-bit 快速约简到模 2^31-1 */
+static uint32_t mod_2p31m1_fast(uint64_t x)
+{
+    uint32_t low = (uint32_t)(x & MOD_31_1);   /* x mod 2^31 */
+    uint32_t high = (uint32_t)(x >> 31);        /* x / 2^31 */
+    uint32_t result = low + high;
+    if (result >= MOD_31_1)
+        result -= MOD_31_1;
+    return result;
+}
