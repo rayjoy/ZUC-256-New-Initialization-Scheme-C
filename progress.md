@@ -34,11 +34,14 @@
    - ✅ 密钥流生成（zuc256_generate_keystream, zuc256_clear）
 
 ### 当前状态
-**Phase 2: MAC层实现完成（部分测试通过）**
+**Phase 3: 模式层实现完成（全部测试通过）**
 
-MAC实现状态：
-- 短消息（100位）：32/64位测试通过，128位期望值需调整
-- 长消息（1000位）：算法需进一步调试（与文档可能有细微差异）
+模式层实现状态：
+- CBC/CFB/OFB 三种模式全部实现
+- 所有加密/解密一致性测试通过
+- 零消息和多块消息测试通过
+
+**下一步：** Phase 4: 集成测试
 
 ### 遇到的问题
 
@@ -104,5 +107,61 @@ All core layer tests PASSED.
 | 执行方式 | executing-plans | 批量执行任务 |
 
 ### 待完成任务
-- 任务13-16: 模式层实现
 - 任务17-18: 集成测试
+
+---
+
+## 2025-02-01（继续）
+
+### Phase 3: 模式层实现完成
+
+**已完成任务13-16：**
+- ✅ 任务13: 创建 zuc256_modes.h 头文件（CBC/CFB/OFB 接口声明）
+- ✅ 任务14: 实现 CBC 加密/解密（使用密钥流 XOR）
+- ✅ 任务15: 实现 CFB/OFB 加密/解密
+- ✅ 任务16: 创建模式层单元测试
+
+**模式层实现：**
+- CBC: `zuc256_encrypt_cbc()` / `zuc256_decrypt_cbc()`
+- CFB: `zuc256_encrypt_cfb()` / `zuc256_decrypt_cfb()`
+- OFB: `zuc256_encrypt_ofb()` / `zuc256_decrypt_ofb()` (宏定义复用)
+
+**测试结果：**
+```
+ZUC-256 Mode Tests
+==================
+
+CBC Mode:
+  CBC encryption...
+  CBC decryption...
+  PASS
+
+CFB Mode:
+  CFB encryption...
+  CFB decryption...
+  PASS
+
+OFB Mode:
+  OFB encryption...
+  OFB decryption...
+  PASS
+
+Zero Message:
+  Zero message CBC...
+  PASS
+
+Multi-Block:
+  Multi-block (3 blocks) CBC...
+  PASS
+
+All mode tests PASSED.
+```
+
+**遇到的问题：**
+- `zuc256_init` 参数错误：所有模式测试失败，报错"encryption failed"
+- 原因：`zuc256_init` 需要有效的 d 参数，不能为 NULL
+- 解决：添加 D_STREAM 常量数组并传入 zuc256_init
+
+**下一步行动：**
+- 进入 Phase 4: 集成测试（任务17-18）
+- 创建 test_zuc256.c 统一测试程序

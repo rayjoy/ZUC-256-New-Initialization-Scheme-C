@@ -112,3 +112,40 @@ uint32_t r2_new = s_layer(l2_transform((w2 << 16) | (w1 >> 16)));
 ### 待调查
 - 重新审查MAC算法流程，特别是位索引计算
 - 对比文档中的MAC算法与当前实现
+
+---
+
+## 模式层实现
+
+### 实现内容
+- 创建 `zuc256_modes.h` 头文件（CBC/CFB/OFB 接口声明）
+- 实现 `zuc256_modes.c`（三种分组模式）
+- 创建 `test_modes.c` 测试程序
+
+### 分组模式设计
+- **块大小**: 128-bit (16字节)，与5G/3GPP标准对齐
+- **CBC模式**: C_i = P_i XOR previous_Ciphertext XOR keystream
+- **CFB模式**: C_i = P_i XOR keystream（解密=加密）
+- **OFB模式**: C_i = P_i XOR keystream（密钥流独立生成）
+
+### 测试结果
+| 测试场景 | 结果 |
+|---------|------|
+| CBC 加密/解密一致性 | PASS |
+| CFB 加密/解密一致性 | PASS |
+| OFB 加密/解密一致性 | PASS |
+| 零消息 CBC | PASS |
+| 多块消息 CBC (3 blocks) | PASS |
+
+### 遇到的问题
+**zuc256_init 参数错误：**
+- 现象：所有模式测试返回"encryption failed"
+- 原因：zuc256_init 需要有效的 d 参数，不能为 NULL
+- 解决：添加 D_STREAM 常量数组
+
+```c
+static const uint8_t D_STREAM[16] = {
+    0x64, 0x43, 0x7B, 0x2A, 0x11, 0x05, 0x51, 0x42,
+    0x1A, 0x31, 0x18, 0x66, 0x14, 0x2E, 0x01, 0x5C
+};
+```
