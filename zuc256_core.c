@@ -1,5 +1,6 @@
 #include "zuc256_core.h"
 #include <string.h>
+#include <stdio.h>
 
 /* S盒 S0 - 来自ZUC标准 */
 static const uint8_t S0[256] = {
@@ -119,13 +120,16 @@ static void bit_reorganization(const zuc256_ctx *ctx,
                                uint32_t *x2, uint32_t *x3)
 {
     /*
-     * X0 = s15H || s14L  (高16位 || 低15位，低15位前面补0)
-     * s_i 是31-bit值，高16位 = s_i >> 15，低15位 = s_i & 0x7FFF
+     * X0 = s15H || s14L  (高16位 || 低16位)
+     * X1 = s11L || s9H
+     * X2 = s7L || s5H
+     * X3 = s2L || s0H
+     * s_i 是31-bit值，高16位 = s_i >> 15，低16位 = s_i & 0xFFFF
      */
-    *x0 = ((ctx->lfsr[15] >> 15) << 16) | (ctx->lfsr[14] & 0x7FFF);
-    *x1 = ((ctx->lfsr[11] & 0x7FFF) << 16) | (ctx->lfsr[9] >> 15);
-    *x2 = ((ctx->lfsr[7] & 0x7FFF) << 16) | (ctx->lfsr[5] >> 15);
-    *x3 = ((ctx->lfsr[2] & 0x7FFF) << 16) | (ctx->lfsr[0] >> 15);
+    *x0 = ((ctx->lfsr[15] >> 15) << 16) | (ctx->lfsr[14] & 0xFFFF);
+    *x1 = ((ctx->lfsr[11] & 0xFFFF) << 16) | (ctx->lfsr[9] >> 15);
+    *x2 = ((ctx->lfsr[7] & 0xFFFF) << 16) | (ctx->lfsr[5] >> 15);
+    *x3 = ((ctx->lfsr[2] & 0xFFFF) << 16) | (ctx->lfsr[0] >> 15);
 }
 
 /* S层: S = (S0, S1, S0, S1) */
@@ -172,7 +176,7 @@ static uint32_t f_function(zuc256_ctx *ctx, uint32_t x0,
     uint32_t r1_new = s_layer(l1_transform((w1 & 0xFFFF) | (w2 & 0xFFFF0000)));
 
     /* R2 = S(L2(W2L || W1H)) */
-    uint32_t r2_new = s_layer(l2_transform((w2 << 16) | (w1 >> 16)));
+    uint32_t r2_new = s_layer(l2_transform((w2 & 0xFFFF) | (w1 & 0xFFFF0000)));
 
     ctx->r1 = r1_new;
     ctx->r2 = r2_new;
@@ -250,6 +254,7 @@ int zuc256_generate_keystream(zuc256_ctx *ctx, uint8_t *out, size_t out_len)
         return -1;
 
     size_t i = 0;
+    int word_count = 0;
     while (i < out_len) {
         uint32_t x0, x1, x2, x3;
 
@@ -261,6 +266,8 @@ int zuc256_generate_keystream(zuc256_ctx *ctx, uint8_t *out, size_t out_len)
 
         /* 密钥流字 Z = W ⊕ X3 */
         uint32_t z = w ^ x3;
+
+        (void)word_count;
 
         /* LFSR工作模式 */
         lfsr_with_work_mode(ctx);
