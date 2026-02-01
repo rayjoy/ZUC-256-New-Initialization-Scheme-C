@@ -78,6 +78,11 @@ All ZUC-256 tests passed.
 3. **代码注释**: 使用中文注释
 4. **安全**: 敏感数据（key、内部状态）使用后立即 `memset` 清零
 
+## AI辅助开发
+
+1. 可以使用agent-browser skill 访问网络
+2. 可以使用pdf skill 操作pdf
+
 ## 参考文档
 
 - [设计文档](docs/plans/2025-02-01-zuc256-design.md) - 完整API设计和算法流程

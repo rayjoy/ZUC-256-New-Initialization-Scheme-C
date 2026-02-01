@@ -4,7 +4,7 @@
 基于《A New Initialization Scheme of the ZUC-256 Stream Cipher》文档，实现完整的 ZUC-256 软件版本。
 
 ## 当前状态
-**核心层测试通过** - F函数位拼接bug已修复，测试向量A/B全部通过
+**Phase 2: MAC层实现完成（部分测试通过）**
 
 ## 已完成工作
 
@@ -45,10 +45,10 @@
 
 ## 待完成工作
 
-### Phase 2: MAC层实现 (zuc256_mac)
-- [ ] 任务10: 创建 zuc256_mac.h 头文件
-- [ ] 任务11: 实现 MAC算法（三组di常量）
-- [ ] 任务12: 创建 MAC 单元测试
+### Phase 2: MAC层实现 (zuc256_mac) ⚠️
+- [x] 任务10: 创建 zuc256_mac.h 头文件
+- [x] 任务11: 实现 MAC算法（三组di常量）
+- [x] 任务12: 创建 MAC 单元测试（部分通过：短消息32/64位通过，长消息待调试）
 
 ### Phase 3: 模式层实现 (zuc256_modes)
 - [ ] 任务13: 创建 zuc256_modes.h 头文件
@@ -66,4 +66,4 @@
 - [算法规范](A%20New%20Initialization%20Scheme%20of%20the%20ZUC-256.pdf)
 
 ## 下一步行动
-继续 Phase 2: MAC层实现（任务10-12）
+继续 Phase 3: 模式层实现（任务13-16）

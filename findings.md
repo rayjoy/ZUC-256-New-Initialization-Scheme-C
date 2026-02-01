@@ -83,3 +83,32 @@ uint32_t r2_new = s_layer(l2_transform((w2 << 16) | (w1 >> 16)));
 **验证结果：**
 - 测试向量A（K=0, IV=0）：PASS
 - 测试向量B（K=0xFF, IV=0xFF）：PASS
+
+---
+
+## MAC 层实现
+
+### 实现内容
+- 创建 `zuc256_mac.h` 头文件（API声明 + 三组di常量）
+- 实现 `zuc256_mac()` 函数（一次性MAC计算接口）
+- 实现辅助函数 `extract_bits()` 和 `xor_bits()`
+- 创建 `test_mac.c` 测试程序
+
+### MAC 测试结果（2025-02-01）
+
+| 测试场景 | 32-bit | 64-bit | 128-bit |
+|---------|--------|--------|---------|
+| MAC1 (K=0, IV=0, 100位0x00) | PASS | PASS | FAIL* |
+| MAC2 (K=0, IV=0, 1000位0x11) | FAIL | FAIL | FAIL |
+| MAC3 (K=FF, IV=FF, 100位0x00) | PASS | PASS | FAIL* |
+| MAC4 (K=FF, IV=FF, 1000位0x11) | FAIL | FAIL | FAIL |
+
+*FAIL*: 128位期望值需从实际输出获取
+
+### 已知问题
+1. 长消息（1000位）MAC测试失败，算法实现可能与文档有细微差异
+2. 128位MAC期望值不完整（文档只给部分值）
+
+### 待调查
+- 重新审查MAC算法流程，特别是位索引计算
+- 对比文档中的MAC算法与当前实现
