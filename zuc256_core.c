@@ -179,3 +179,66 @@ static uint32_t f_function(zuc256_ctx *ctx, uint32_t x0,
 
     return w;
 }
+
+/* 初始化ZUC-256上下文 */
+int zuc256_init(zuc256_ctx *ctx, const uint8_t key[32],
+                const uint8_t iv[16], const uint8_t d[16])
+{
+    if (!ctx || !key || !iv || !d)
+        return -1;
+
+    /* 清零上下文 */
+    memset(ctx, 0, sizeof(zuc256_ctx));
+
+    /* Key/IV装载到LFSR
+     * s_i = K_i || d_i || K_{i+16} || K_{i+24}  (i=0..6)
+     * s_7 = K_7 || d_7 || IV_0 || IV_8
+     * s_i = K_i || d_i || IV_{i-7} || IV_{i+1}  (i=8..14)
+     * s_15 = K_15 || d_15 || K_23 || K_31
+     */
+    for (int i = 0; i < 16; i++) {
+        uint8_t k1 = key[i];
+        uint8_t k2, iv1;
+
+        if (i < 7) {
+            k2 = key[i + 16];
+            iv1 = key[i + 24];
+        } else if (i == 7) {
+            k2 = iv[0];
+            iv1 = iv[8];
+        } else if (i < 15) {
+            k2 = iv[i - 7];
+            iv1 = iv[i + 1];
+        } else {  /* i == 15 */
+            k2 = key[23];
+            iv1 = key[31];
+        }
+
+        /* 组合成31-bit: K_i (8bit) || d_i (7bit) || k2 (8bit) || iv1 (8bit) */
+        ctx->lfsr[i] = ((uint32_t)k1 << 23) |
+                       ((uint32_t)(d[i] & 0x7F) << 16) |
+                       ((uint32_t)k2 << 8) |
+                       iv1;
+    }
+
+    /* 初始化R1, R2为0 */
+    ctx->r1 = 0;
+    ctx->r2 = 0;
+
+    /* 48轮初始化 */
+    for (int i = 0; i < 48; i++) {
+        uint32_t x0, x1, x2, x3;
+        bit_reorganization(ctx, &x0, &x1, &x2, &x3);
+        uint32_t w = f_function(ctx, x0, x1, x2);
+        lfsr_with_init_mode(ctx, w >> 1);
+    }
+
+    /* 第49轮：产生输出但丢弃 */
+    uint32_t x0, x1, x2, x3;
+    bit_reorganization(ctx, &x0, &x1, &x2, &x3);
+    (void)f_function(ctx, x0, x1, x2);  /* 丢弃W */
+    lfsr_with_work_mode(ctx);
+
+    ctx->initialized = 1;
+    return 0;
+}
