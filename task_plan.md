@@ -62,13 +62,15 @@
 ## 文件结构
 ```
 zuc256/
-├── zuc256_core.h/c    # 核心算法
-├── zuc256_mac.h/c     # MAC功能
-├── zuc256_modes.h/c   # 分组模式
-├── test_zuc256.c      # 集成测试
-├── CLAUDE.md          # 项目文档
-├── progress.md        # 进度日志
-└── findings.md        # 技术发现
+├── zuc256_core.h/c       # 核心算法
+├── zuc256_mac.h/c        # MAC功能
+├── zuc256_modes.h/c      # 分组模式
+├── test_zuc256.c         # 集成测试
+├── test_vector_data.c    # 测试向量验证
+├── zuc_256_test_data.txt # 测试向量数据
+├── CLAUDE.md             # 项目文档
+├── progress.md           # 进度日志
+└── findings.md           # 技术发现
 ```
 
 ## 测试结果
@@ -82,3 +84,24 @@ Total:       17/17 PASS ✅
 
 ## 下一步行动
 项目已完成！可以进行代码审查或合并到主分支。
+
+---
+
+## 附加测试验证
+
+### 测试向量数据文件 ✅
+- [x] 创建 zuc_256_test_data.txt - 测试向量数据
+- [x] 创建 test_vector_data.c - 测试向量验证程序
+- [x] 验证 encKey 加密功能 - 密文匹配
+- [x] 验证 intKey MAC 功能 - MAC 匹配
+- [x] 验证解密一致性 - 成功
+
+### 测试数据
+```
+明文（34字节）：2265226500213BEA2005001500000100003C0005002D0A833500600004EBE64AFF
+IV（16字节）：070025AEE238017501935725E9DA1ADB
+encKey：03D1C35300A63F853BA6DA2E9FC2027226388540109857D26C6DF74CA5EE4150
+intKey：16EDDD1F041FE04531023FAB97684A75F49A670BAF05F247FA6D2F1C4A8160F5
+期望密文：6C21D0798A22F89F6ED04527E42E01766E311F042505E77417E8B8BD95CD92C5F6
+期望MAC：1C9A7C1859C26835
+```
