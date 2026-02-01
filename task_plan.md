@@ -4,7 +4,7 @@
 基于《A New Initialization Scheme of the ZUC-256 Stream Cipher》文档，实现完整的 ZUC-256 软件版本。
 
 ## 当前状态
-**调试阶段** - 核心层实现完成，测试向量验证失败，需要调试修复
+**核心层测试通过** - F函数位拼接bug已修复，测试向量A/B全部通过
 
 ## 已完成工作
 
@@ -18,8 +18,12 @@
 - [x] 任务7: 实现 zuc256_init 初始化
 - [x] 任务8: 实现密钥流生成
 
-### Phase 1: 核心层测试 ⏳
-- [ ] 任务9: 创建核心层单元测试（测试向量验证失败，需要调试）
+### Phase 1: 核心层测试 ✅
+- [x] 任务9a: 使用 agent-browser 搜索 ZUC-256 参考实现进行对比
+- [x] 任务9b: 使用 pdf skill 重新审查第49轮丢弃轮处理细节
+- [x] 任务9c: 使用 systematic-debugging skill 系统性调试核心层
+- [x] 任务9d: 验证测试向量A（K=全0, IV=全0）- PASS
+- [x] 任务9e: 验证测试向量B（K=全0xFF, IV=全0xFF）- PASS
 
 ## 当前问题
 
@@ -62,4 +66,4 @@
 - [算法规范](A%20New%20Initialization%20Scheme%20of%20the%20ZUC-256.pdf)
 
 ## 下一步行动
-调试核心层实现，修复测试向量验证失败的问题
+继续 Phase 2: MAC层实现（任务10-12）

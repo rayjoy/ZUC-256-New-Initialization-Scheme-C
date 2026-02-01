@@ -172,11 +172,15 @@ static uint32_t f_function(zuc256_ctx *ctx, uint32_t x0,
     uint32_t w1 = add32(ctx->r1, x1);
     uint32_t w2 = ctx->r2 ^ x2;
 
-    /* R1 = S(L1(W1L || W2H)) */
-    uint32_t r1_new = s_layer(l1_transform((w1 & 0xFFFF) | (w2 & 0xFFFF0000)));
+    /* R1 = S(L1(W1L || W2H))
+     * W1L || W2H = (W1 << 16) | (W2 >> 16)
+     */
+    uint32_t r1_new = s_layer(l1_transform((w1 << 16) | (w2 >> 16)));
 
-    /* R2 = S(L2(W2L || W1H)) */
-    uint32_t r2_new = s_layer(l2_transform((w2 & 0xFFFF) | (w1 & 0xFFFF0000)));
+    /* R2 = S(L2(W2L || W1H))
+     * W2L || W1H = (W2 << 16) | (W1 >> 16)
+     */
+    uint32_t r2_new = s_layer(l2_transform((w2 << 16) | (w1 >> 16)));
 
     ctx->r1 = r1_new;
     ctx->r2 = r2_new;
