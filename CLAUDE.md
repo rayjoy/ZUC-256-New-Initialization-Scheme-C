@@ -1,19 +1,92 @@
 # CLAUDE.md
 
-本文件为 Claude Code (claude.ai/code) 提供在此代码库中工作的指导。
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## 项目概述
 
+ZUC-256 流密码的 C 语言软件实现，基于《A New Initialization Scheme of the ZUC-256 Stream Cipher》文档。支持 256-bit 密钥、128-bit IV、48轮初始化，提供密钥流生成、MAC（32/64/128-bit标签）和分组模式（CBC/CFB/OFB）功能。
+
 ## 代码架构
 
-## 重要实现说明
+项目采用四层架构：
 
-## 必须执行的规则
+```
+test_zuc256.c          # 应用层：测试向量验证、集成测试
+    ├── zuc256_core    # 核心层：密钥流生成、LFSR、FSM、比特重组
+    ├── zuc256_mac     # 功能层：MAC生成（三组di常量）
+    └── zuc256_modes   # 模式层：CBC/CFB/OFB（128-bit块）
+```
 
-1. 每个阶段完成时一定使用 planning-with-files skill 同步更新所有的规划文件（[task_plan.md](task_plan.md)、[findings.md](findings.md)、[progress.md](progress.md)）。
-2. 每个阶段完成时一定使用 git 提交，以反映最新的代码状态和文档。git 提交的 message 使用中文描述所做的更改。
-3. 添加代码注释，代码注释使用中文。
+### 核心层 (zuc256_core)
+- **数据结构**: `zuc256_ctx` 包含 16个31-bit LFSR单元、R1/R2记忆单元
+- **关键算法**: GF(2³¹-1)模运算、比特重组、F函数、S盒查表
+- **API**: `zuc256_init()`, `zuc256_generate_keystream()`, `zuc256_clear()`
+- **设计要点**: di常量通过参数传入（非硬编码），使MAC层可切换不同常量
+
+### MAC层 (zuc256_mac)
+- **三组di常量**: 标准流加密、32-bit标签、64-bit标签、128-bit标签各使用不同常量
+- **算法**: 按位处理消息，生成 L = ceil(l/32) + 2*t/32 个密钥流字
+- **API**: `zuc256_mac()` 一次性接口
+
+### 模式层 (zuc256_modes)
+- **块大小**: 128-bit (16字节)，与5G/3GPP标准对齐
+- **约束**: 数据长度必须是16的倍数，调用方负责填充
+
+## 常用命令
+
+### 编译
+```bash
+gcc -std=c11 -Wall -Wextra -O2 \
+    zuc256_core.c zuc256_mac.c zuc256_modes.c test_zuc256.c \
+    -o test_zuc256
+```
+
+### 运行测试
+```bash
+./test_zuc256
+```
+
+预期输出（全部通过）:
+```
+All ZUC-256 tests passed.
+```
+
+## 关键实现细节
+
+### LFSR 模运算（GF(2³¹-1)）
+- 模数: 0x7FFFFFFF
+- 快速约简: `(x & 0x7FFFFFFF) + (x >> 31)`，结果若≥模数则再减模数
+- 零值处理: 计算结果为0时必须替换为 2³¹-1
+
+### 比特重组
+从16个31-bit LFSR单元提取4个32-bit字：
+- X0 = s15[30:15] || s14[14:0]  （高16位拼低15位，低位补0到16位）
+- X1 = s11[14:0] || s9[30:15]
+- X2 = s7[14:0] || s5[30:15]
+- X3 = s2[14:0] || s0[30:15]
+
+### 测试向量验证
+必须通过的文档测试向量：
+1. **密钥流A**: K=全0, IV=全0，验证前20个32-bit字
+2. **密钥流B**: K=全0xFF, IV=全0xFF，验证前20个32-bit字
+3. **MAC测试**: 4种场景(K/IV组合) × 3种标签长度(32/64/128-bit) = 12组
+
+## 开发规则
+
+1. **规划文件**: 每个阶段完成时更新 `task_plan.md`, `findings.md`, `progress.md`
+2. **Git提交**: 每个阶段完成时提交，使用中文描述更改
+3. **代码注释**: 使用中文注释
+4. **安全**: 敏感数据（key、内部状态）使用后立即 `memset` 清零
 
 ## 参考文档
 
-- [A New Initialization Scheme of the ZUC-256.pdf](A New%20Initialization%20Scheme%20of%20the%20ZUC-256.pdf) - 算法规范
+- [设计文档](docs/plans/2025-02-01-zuc256-design.md) - 完整API设计和算法流程
+- [A New Initialization Scheme of the ZUC-256.pdf](A%20New%20Initialization%20Scheme%20of%20the%20ZUC-256.pdf) - 算法规范和测试向量
+
+## 当前状态
+
+设计阶段已完成，代码实现尚未开始。等待创建：
+- zuc256_core.h/c - 核心算法
+- zuc256_mac.h/c - MAC功能
+- zuc256_modes.h/c - 分组模式
+- test_zuc256.c - 测试程序
