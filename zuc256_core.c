@@ -66,3 +66,49 @@ static uint32_t mod_2p31m1_fast(uint64_t x)
         result -= MOD_31_1;
     return result;
 }
+
+/* LFSR 反馈计算: v = 2^15*s15 + 2^17*s13 + 2^21*s10 + 2^20*s4 + (1+2^8)*s0 */
+static uint32_t lfsr_feedback(const zuc256_ctx *ctx)
+{
+    uint64_t v = 0;
+
+    v += (uint64_t)ctx->lfsr[15] << 15;  /* 2^15 * s15 */
+    v += (uint64_t)ctx->lfsr[13] << 17;  /* 2^17 * s13 */
+    v += (uint64_t)ctx->lfsr[10] << 21;  /* 2^21 * s10 */
+    v += (uint64_t)ctx->lfsr[4]  << 20;  /* 2^20 * s4  */
+    v += (uint64_t)ctx->lfsr[0];         /* 1 * s0     */
+    v += (uint64_t)ctx->lfsr[0] << 8;    /* 2^8 * s0   */
+
+    return mod_2p31m1_fast(v);
+}
+
+/* LFSR 初始化模式 */
+static void lfsr_with_init_mode(zuc256_ctx *ctx, uint32_t u)
+{
+    uint32_t v = lfsr_feedback(ctx);
+    uint32_t s16 = mod_add_2p31m1(v, u);
+
+    /* 如果 s16 = 0，设为 2^31 - 1 */
+    if (s16 == 0)
+        s16 = MOD_31_1;
+
+    /* 移位: (s16, s15, ..., s1) -> (s15, s14, ..., s0) */
+    for (int i = 0; i < 15; i++)
+        ctx->lfsr[i] = ctx->lfsr[i + 1];
+    ctx->lfsr[15] = s16;
+}
+
+/* LFSR 工作模式 */
+static void lfsr_with_work_mode(zuc256_ctx *ctx)
+{
+    uint32_t s16 = lfsr_feedback(ctx);
+
+    /* 如果 s16 = 0，设为 2^31 - 1 */
+    if (s16 == 0)
+        s16 = MOD_31_1;
+
+    /* 移位 */
+    for (int i = 0; i < 15; i++)
+        ctx->lfsr[i] = ctx->lfsr[i + 1];
+    ctx->lfsr[15] = s16;
+}
