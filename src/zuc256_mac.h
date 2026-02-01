@@ -61,14 +61,22 @@ extern "C" {
  */
 typedef struct {
     zuc256_state_t zuc_state;  /**< Core ZUC-256 state / 核心 ZUC-256 状态 */
+    
+    size_t tag_bits;           /**< Tag length in bits (32, 64, or 128) */
 
-    uint8_t buffer[ZUC256_MAC_BUFFER_SIZE]; /**< Bit accumulation buffer / 比特累加缓冲区 */
-    size_t buffer_bits;    /**< Number of bits in buffer / 缓冲区中的比特数 (0-31) */
+    /* Accumulators */
+    uint32_t tag[4];           /**< Current tag value (accumulated) */
+    uint32_t window[4];        /**< Current keystream window (W_i) */
+    
+    /* Keystream generation state */
+    uint32_t current_k_word;   /**< Current keystream word being consumed */
+    int k_bit_index;           /**< Current bit index in k_word (0-31), 32 means empty */
 
-    uint32_t keystream_words[4]; /**< Accumulated keystream words / 累积的密钥流字 */
-    size_t keystream_count; /**< Number of accumulated keystream words / 累积的密钥流字数量 */
+    /* Input buffering */
+    uint8_t buffer[ZUC256_MAC_BUFFER_SIZE]; /**< Message bit accumulation buffer */
+    size_t buffer_bits;        /**< Number of bits in buffer */
 
-    int initialized;       /**< Initialization flag / 初始化标志 */
+    int initialized;           /**< Initialization flag */
 } zuc256_mac_state_t;
 
 /* ============================================================================
@@ -97,7 +105,8 @@ typedef struct {
  */
 int zuc256_mac_init(zuc256_mac_state_t *state,
                     const uint8_t *key,
-                    const uint8_t *iv);
+                    const uint8_t *iv,
+                    size_t tag_bits);
 
 /**
  * @brief Update MAC with message data (bit-level granularity)

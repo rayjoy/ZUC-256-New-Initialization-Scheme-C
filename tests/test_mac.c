@@ -257,7 +257,7 @@ static int test_incremental_interface(void) {
      */
     zuc256_mac_state_t state;
 
-    ret = zuc256_mac_init(&state, key, iv);
+    ret = zuc256_mac_init(&state, key, iv, 32);
     TEST_ASSERT_SUCCESS(ret, "MAC init failed");
 
     ret = zuc256_mac_update(&state, message, 64);  /* First 8 bytes */
@@ -391,7 +391,7 @@ static int test_null_pointer_validation(void) {
      */
     zuc256_mac_state_t state;
 
-    ret = zuc256_mac_init(NULL, key, iv);
+    ret = zuc256_mac_init(NULL, key, iv, 32);
     TEST_ASSERT(ret == ZUC256_ERROR_NULL_PTR, "Should fail with NULL state (init)");
     printf("    NULL state (init): correctly rejected\n");
 
@@ -520,17 +520,12 @@ static int test_empty_message(void) {
 
     /*
      * Empty message (0 bits) / 空消息（0 比特）
-     * 注意：空消息无法生成足够的密钥流字，应该返回错误
-     * Note: Empty message cannot generate enough keystream words, should return error
+     * Empty message is valid in valid implementation.
      */
     ret = zuc256_mac(key, iv, &message, 0, tag, 32);
 
-    /*
-     * 由于没有消息数据，没有密钥流字累积，final 应该失败
-     * Since there's no message data, no keystream words accumulated, final should fail
-     */
-    TEST_ASSERT(ret != ZUC256_SUCCESS, "Empty message should fail (not enough keystream words)");
-    printf("    Empty message correctly rejected (not enough data)\n");
+    TEST_ASSERT_SUCCESS(ret, "Empty message should succeed");
+    printf("    Empty message correctly accepted\n");
 
     TEST_RECORD();
     return 0;
@@ -564,7 +559,7 @@ static int test_state_cleanup(void) {
     /*
      * Initialize and use state / 初始化并使用状态
      */
-    ret = zuc256_mac_init(&state, key, iv);
+    ret = zuc256_mac_init(&state, key, iv, 32);
     TEST_ASSERT_SUCCESS(ret, "MAC init failed");
 
     ret = zuc256_mac_update(&state, message, 128);
@@ -581,7 +576,7 @@ static int test_state_cleanup(void) {
     /*
      * Verify state clear function / 验证状态清理函数
      */
-    ret = zuc256_mac_init(&state, key, iv);
+    ret = zuc256_mac_init(&state, key, iv, 32);
     TEST_ASSERT_SUCCESS(ret, "Second MAC init failed");
 
     ret = zuc256_mac_state_clear(&state);

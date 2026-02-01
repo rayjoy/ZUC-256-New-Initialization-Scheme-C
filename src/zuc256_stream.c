@@ -94,19 +94,17 @@ static void stream_crypt(
         zuc256_generate_keystream(state, &keystream_word, 1);
 
         /*
-         * Convert 32-bit word to byte array using host byte order
-         * 使用主机字节序将 32 位字转换为字节数组
+         * Convert 32-bit word to byte array using Big Endian (Network Byte Order)
+         * 使用大端序（网络字节序）将 32 位字转换为字节数组
          *
-         * Decision A: Use host byte order / 决策 A：使用主机字节序
-         * - On x86_64 (little-endian): bytes[0] = LSB, bytes[3] = MSB
-         * - On big-endian: bytes[0] = MSB, bytes[3] = LSB
-         *
-         * 指针转换说明 / Pointer Conversion Note:
-         * - (uint8_t *)&keystream_word treats the 32-bit word as a byte array
-         *   将 32 位字视为字节数组
-         * - No data copying, just pointer casting / 不复制数据，仅指针类型转换
+         * Reason: ZUC standard specifies Big Endian Output
+         * 原因：ZUC 标准指定大端序输出
          */
-        const uint8_t *ks_bytes = (const uint8_t *)&keystream_word;
+        uint8_t ks_bytes[4];
+        ks_bytes[0] = (keystream_word >> 24) & 0xFF;
+        ks_bytes[1] = (keystream_word >> 16) & 0xFF;
+        ks_bytes[2] = (keystream_word >> 8) & 0xFF;
+        ks_bytes[3] = (keystream_word) & 0xFF;
 
         /*
          * XOR 4 bytes of input with keystream
@@ -156,7 +154,14 @@ static void stream_crypt(
          */
         zuc256_generate_keystream(state, &keystream_word, 1);
 
-        const uint8_t *ks_bytes = (const uint8_t *)&keystream_word;
+        /*
+         * Use Big Endian for remaining bytes as well
+         */
+        uint8_t ks_bytes[4];
+        ks_bytes[0] = (keystream_word >> 24) & 0xFF;
+        ks_bytes[1] = (keystream_word >> 16) & 0xFF;
+        ks_bytes[2] = (keystream_word >> 8) & 0xFF;
+        ks_bytes[3] = (keystream_word) & 0xFF;
 
         /*
          * XOR only the remaining bytes

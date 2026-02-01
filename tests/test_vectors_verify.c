@@ -13,21 +13,19 @@
 #include <stdint.h>
 #include "../src/zuc256_core.h"
 
-/* Test vectors from test_vectors_128bit_iv.txt */
+/* Test vectors from PDF (Page 7) */
 static const uint32_t test_vectors_zero_key_iv[20] = {
-    0x9CAFF7CF, 0x433D966D, 0xC3B648D8, 0xE048FD8E,
-    0x620E91C9, 0x958D9DAD, 0x224B2BEA, 0xBA9DAF46,
-    0x81D339B8, 0x89A495F1, 0xD00B180E, 0x60B6C0A7,
-    0xF526710B, 0xBBF45F84, 0xD3ABBD99, 0x3D84CFF3,
-    0xF061D8EE, 0x77C2604B, 0x44F4F991, 0xDC7F009D
+    0x0234e932, 0xf0c22292, 0x38853662, 0xaa624def, 0x7f99a4c7,
+    0xe47a0282, 0xb2fde38d, 0xf4cb89c5, 0x3c17ab18, 0x87ef5093,
+    0x15c53d45, 0xaf1de542, 0x7d278dbb, 0x839af54e, 0xe9375674,
+    0x01d3207e, 0x7f1d6fb3, 0xb5770472, 0xc4f98e41, 0x637788d9
 };
 
-static const uint32_t test_vectors_specific_key_iv[20] = {
-    0x7D5EFEBF, 0x1A77C322, 0xA51378D4, 0x04A9D29C,
-    0x816E1C5B, 0x432E9192, 0x3756EB80, 0xC31F19CB,
-    0x4E46D6DA, 0xA2A09E6D, 0x2C49B64F, 0x0F151140,
-    0x4CEE2063, 0xA77C4F30, 0xF4D86717, 0x46F85673,
-    0xC95D114D, 0x60051F2E, 0x46231618, 0x5AA125A1
+static const uint32_t test_vectors_ff_key_iv[20] = {
+    0x3985e2af, 0x3533d429, 0x338580f0, 0xe0d80ce9, 0x0649e5be,
+    0x4961b8a2, 0xd23a44d3, 0x9c18ce98, 0x75f7c424, 0x082ecf47,
+    0xe1d384b8, 0x91ace320, 0xe46f0b16, 0xcf903c77, 0xf097f1a9,
+    0x4bcb2079, 0xfb5c6cc1, 0x6e9f3e05, 0x6eff3261, 0x89ea0373
 };
 
 static int tests_passed = 0;
@@ -81,12 +79,12 @@ static int test_vector_a(void) {
 }
 
 /**
- * @brief Test Vector B: Specific key and IV
- *        测试向量 B：特定密钥和 IV
+ * @brief Test Vector B: All-FF key and IV
+ *        测试向量 B：Key=FF, IV=FF
  */
 static int test_vector_b(void) {
-    printf("\n=== Test Vector B: Specific key and IV ===\n");
-    printf("测试向量 B：特定密钥和 IV\n");
+    printf("\n=== Test Vector B: All-FF key and IV ===\n");
+    printf("测试向量 B：全0xFF密钥和 IV\n");
 
     uint8_t key[32];
     uint8_t iv[16];
@@ -94,15 +92,9 @@ static int test_vector_b(void) {
     zuc256_state_t state;
     int ret;
 
-    /* Initialize key: 0x00, 0x01, ..., 0x1F */
-    for (int i = 0; i < 32; i++) {
-        key[i] = i;
-    }
-
-    /* Initialize IV: 0xFF, 0xFE, ..., 0xF0 */
-    for (int i = 0; i < 16; i++) {
-        iv[i] = 0xFF - i;
-    }
+    /* Initialize key and IV with 0xFF */
+    memset(key, 0xFF, 32);
+    memset(iv, 0xFF, 16);
 
     ret = zuc256_init(key, iv, &state);
     TEST_ASSERT(ret == ZUC256_SUCCESS, "Initialization failed");
@@ -111,7 +103,7 @@ static int test_vector_b(void) {
     TEST_ASSERT(ret == ZUC256_SUCCESS, "Keystream generation failed");
 
     for (int i = 0; i < 20; i++) {
-        TEST_ASSERT(keystream[i] == test_vectors_specific_key_iv[i],
+        TEST_ASSERT(keystream[i] == test_vectors_ff_key_iv[i],
                    "Keystream mismatch at index");
     }
 
@@ -121,6 +113,8 @@ static int test_vector_b(void) {
     TEST_RECORD();
     return 0;
 }
+
+
 
 /**
  * @brief Test determinism: same inputs produce same outputs
