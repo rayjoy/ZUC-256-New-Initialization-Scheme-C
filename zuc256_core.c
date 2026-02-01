@@ -127,3 +127,55 @@ static void bit_reorganization(const zuc256_ctx *ctx,
     *x2 = ((ctx->lfsr[7] & 0x7FFF) << 16) | (ctx->lfsr[5] >> 15);
     *x3 = ((ctx->lfsr[2] & 0x7FFF) << 16) | (ctx->lfsr[0] >> 15);
 }
+
+/* S层: S = (S0, S1, S0, S1) */
+static uint32_t s_layer(uint32_t x)
+{
+    return ((uint32_t)S0[(x >> 24) & 0xFF] << 24) |
+           ((uint32_t)S1[(x >> 16) & 0xFF] << 16) |
+           ((uint32_t)S0[(x >> 8) & 0xFF] << 8) |
+           ((uint32_t)S1[x & 0xFF]);
+}
+
+/* L1线性变换 */
+static uint32_t l1_transform(uint32_t x)
+{
+    return x ^ ROTL32(x, 2) ^ ROTL32(x, 10) ^
+           ROTL32(x, 18) ^ ROTL32(x, 24);
+}
+
+/* L2线性变换 */
+static uint32_t l2_transform(uint32_t x)
+{
+    return x ^ ROTL32(x, 8) ^ ROTL32(x, 14) ^
+           ROTL32(x, 22) ^ ROTL32(x, 30);
+}
+
+/* 32-bit模加 */
+static uint32_t add32(uint32_t a, uint32_t b)
+{
+    return a + b;  /* 自然溢出实现模 2^32 */
+}
+
+/* F函数 - 返回W，更新R1和R2 */
+static uint32_t f_function(zuc256_ctx *ctx, uint32_t x0,
+                           uint32_t x1, uint32_t x2)
+{
+    /* W = (X0 ⊕ R1) ⊞ R2 */
+    uint32_t w = add32(x0 ^ ctx->r1, ctx->r2);
+
+    /* W1 = R1 ⊞ X1, W2 = R2 ⊕ X2 */
+    uint32_t w1 = add32(ctx->r1, x1);
+    uint32_t w2 = ctx->r2 ^ x2;
+
+    /* R1 = S(L1(W1L || W2H)) */
+    uint32_t r1_new = s_layer(l1_transform((w1 & 0xFFFF) | (w2 & 0xFFFF0000)));
+
+    /* R2 = S(L2(W2L || W1H)) */
+    uint32_t r2_new = s_layer(l2_transform((w2 << 16) | (w1 >> 16)));
+
+    ctx->r1 = r1_new;
+    ctx->r2 = r2_new;
+
+    return w;
+}
