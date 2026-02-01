@@ -112,3 +112,18 @@ static void lfsr_with_work_mode(zuc256_ctx *ctx)
         ctx->lfsr[i] = ctx->lfsr[i + 1];
     ctx->lfsr[15] = s16;
 }
+
+/* 比特重组 */
+static void bit_reorganization(const zuc256_ctx *ctx,
+                               uint32_t *x0, uint32_t *x1,
+                               uint32_t *x2, uint32_t *x3)
+{
+    /*
+     * X0 = s15H || s14L  (高16位 || 低15位，低15位前面补0)
+     * s_i 是31-bit值，高16位 = s_i >> 15，低15位 = s_i & 0x7FFF
+     */
+    *x0 = ((ctx->lfsr[15] >> 15) << 16) | (ctx->lfsr[14] & 0x7FFF);
+    *x1 = ((ctx->lfsr[11] & 0x7FFF) << 16) | (ctx->lfsr[9] >> 15);
+    *x2 = ((ctx->lfsr[7] & 0x7FFF) << 16) | (ctx->lfsr[5] >> 15);
+    *x3 = ((ctx->lfsr[2] & 0x7FFF) << 16) | (ctx->lfsr[0] >> 15);
+}
