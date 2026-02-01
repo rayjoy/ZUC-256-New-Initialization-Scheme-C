@@ -10,10 +10,10 @@
 ## 观测
 - 存在测试向量文件：`tests/test_vectors_128bit_iv.txt` 和 `tests/vectors/new-sbox-128bit-iv.txt`。
 - 仓库根目录有 `sbox.txt` 与 `sbox.txt.lowercase.bak`，表明有关于 S-box 的修改历史。
-- 当前编辑器中打开的文件为：`tests/test_ecb_hex_conversion.c`。
+- 最新提交 (`64bc5d6`) 包含了对 MAC 模块的重构（支持 32/64/128 位标签，大端序流输出）和相应的测试更新。
 
 ## 待确认的问题
-- 是否现在运行测试套件以验证当前实现，还是先对当前打开的测试文件做针对性修改？
+- 需要运行测试套件验证重构后的代码是否通过所有测试向量。
 # Findings & Decisions - ZUC-256 Implementation
 <!--
   WHAT: Knowledge base for ZUC-256 implementation
