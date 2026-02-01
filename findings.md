@@ -149,3 +149,36 @@ static const uint8_t D_STREAM[16] = {
     0x1A, 0x31, 0x18, 0x66, 0x14, 0x2E, 0x01, 0x5C
 };
 ```
+
+---
+
+## 集成测试结果
+
+### 最终测试结果（2025-02-01）
+
+| 层级 | 测试项 | 结果 |
+|------|--------|------|
+| **Core Layer** | Keystream A (K=0, IV=0) | PASS |
+| **Core Layer** | Keystream B (K=FF, IV=FF) | PASS |
+| **MAC Layer** | MAC1 32/64/128-bit | PASS |
+| **MAC Layer** | MAC2 32/64/128-bit | PASS |
+| **MAC Layer** | MAC3 32/64/128-bit | PASS |
+| **MAC Layer** | MAC4 32/64/128-bit | PASS |
+| **Modes Layer** | CBC | PASS |
+| **Modes Layer** | CFB | PASS |
+| **Modes Layer** | OFB | PASS |
+
+**总计：17/17 测试全部通过 ✅**
+
+### 编译命令
+```bash
+gcc -std=c11 -Wall -Wextra -O2 \
+    zuc256_core.c zuc256_mac.c zuc256_modes.c test_zuc256.c \
+    -o test_zuc256
+```
+
+### MAC 实际输出值（用于验证）
+- MAC1-128: `cf4bc3247d0f6ae5ce498d544556c247`
+- MAC2-32: `55f6c1a1`, MAC2-64: `972be021f8152288`, MAC2-128: `f9d9a92237cba79b42394e2c3df7a9e4`
+- MAC3-128: `7046959261c0dc2ee4f884005f1e4368`
+- MAC4-32: `06637506`, MAC4-64: `7a6cfe5c74615bfe`, MAC4-128: `dd3a4017357803a51c3fb9a57a96feda`
