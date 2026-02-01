@@ -242,3 +242,51 @@ int zuc256_init(zuc256_ctx *ctx, const uint8_t key[32],
     ctx->initialized = 1;
     return 0;
 }
+
+/* 生成密钥流 */
+int zuc256_generate_keystream(zuc256_ctx *ctx, uint8_t *out, size_t out_len)
+{
+    if (!ctx || !out || !ctx->initialized)
+        return -1;
+
+    size_t i = 0;
+    while (i < out_len) {
+        uint32_t x0, x1, x2, x3;
+
+        /* 比特重组 */
+        bit_reorganization(ctx, &x0, &x1, &x2, &x3);
+
+        /* F函数 */
+        uint32_t w = f_function(ctx, x0, x1, x2);
+
+        /* 密钥流字 Z = W ⊕ X3 */
+        uint32_t z = w ^ x3;
+
+        /* LFSR工作模式 */
+        lfsr_with_work_mode(ctx);
+
+        /* 输出到缓冲区（大端序）*/
+        size_t remaining = out_len - i;
+        if (remaining >= 4) {
+            out[i++] = (z >> 24) & 0xFF;
+            out[i++] = (z >> 16) & 0xFF;
+            out[i++] = (z >> 8) & 0xFF;
+            out[i++] = z & 0xFF;
+        } else {
+            /* 处理不足4字节的情况 */
+            if (remaining > 0) out[i++] = (z >> 24) & 0xFF;
+            if (remaining > 1) out[i++] = (z >> 16) & 0xFF;
+            if (remaining > 2) out[i++] = (z >> 8) & 0xFF;
+        }
+    }
+
+    return 0;
+}
+
+/* 安全清零上下文 */
+void zuc256_clear(zuc256_ctx *ctx)
+{
+    if (ctx) {
+        memset(ctx, 0, sizeof(zuc256_ctx));
+    }
+}
